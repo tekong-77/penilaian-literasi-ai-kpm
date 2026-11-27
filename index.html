@@ -1,0 +1,2919 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Penilaian &amp; Intervensi Literasi AI (IK-LAI KPM)</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js untuk Visualisasi Graf Radar & Analitik Admin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                            950: '#1e1b4b'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .likert-btn { transition: all 0.16s ease; }
+        .likert-btn:active { transform: scale(0.97); }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; color: #0f172a !important; }
+            .print-shadow-none { box-shadow: none !important; border-color: #cbd5e1 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- ==================== BAR NAVIGASI UTAMA ==================== -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Logo & Nama Sistem -->
+            <button type="button" onclick="navigateView('landing')" class="flex items-center gap-3 text-left focus:outline-none group">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-700 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-brand-600/20 group-hover:scale-105 transition-transform shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">IK-LAI KPM</div>
+                    <div class="text-[11px] text-slate-500 font-medium hidden sm:block">Instrumen 7 Kemahiran &amp; 6 Amalan Literasi AI</div>
+                </div>
+            </button>
+
+            <!-- Status Pangkalan Data, Tambah Peserta & Mod Admin -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span id="sync-label" class="hidden sm:inline">Storan Sesi Aktif</span>
+                </div>
+
+                <button type="button" onclick="addNewParticipant()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all" title="Reset borang &amp; jawapan untuk peserta baharu tanpa memadam data peserta terdahulu">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                    </svg>
+                    <span class="hidden md:inline">Tambah Peserta</span>
+                    <span class="md:hidden">Peserta +</span>
+                </button>
+
+                <button id="btn-nav-admin" type="button" onclick="handleAdminButtonClick()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                    <span id="btn-nav-admin-text">Mod Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== KANDUNGAN UTAMA ==================== -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ==================== PAPARAN 1: HALAMAN UTAMA & PENDAFTARAN PESERTA ==================== -->
+        <section id="view-landing" class="fade-in space-y-6">
+            <!-- Kad Hero -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white p-6 sm:p-10 shadow-xl">
+                <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none"></div>
+                <div class="absolute -left-16 -bottom-16 w-64 h-64 rounded-full bg-teal-400/15 blur-3xl pointer-events-none"></div>
+
+                <div class="relative max-w-3xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-indigo-100">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        Instrumen Soal Selidik IK-LAI (65 Item &bull; Skala Likert 5-Mata)
+                    </div>
+                    <h1 class="mt-4 text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                        Penilaian Tahap Kemahiran &amp; Amalan Literasi AI
+                    </h1>
+                    <p class="mt-3 text-sm sm:text-base text-indigo-100/90 leading-relaxed">
+                        Nilai tahap penguasaan anda merentasi <strong>7 Kemahiran Teras</strong> dan <strong>6 Amalan Utama</strong> Literasi AI berpandukan kerangka KPM. Dapatkan laporan analisis visual serta pelan intervensi khusus yang boleh dimuat turun serta-merta.
+                    </p>
+                    <div class="mt-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-indigo-100">
+                        <svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                        <span>Sistem IK-LAI ini dibangunkan oleh <strong class="text-white">Dr Muhamad Affandi Ismail</strong></span>
+                    </div>
+
+                    <!-- Metrik Ringkas Instrumen -->
+                    <div class="mt-6 grid grid-cols-3 gap-3 sm:gap-4 max-w-xl">
+                        <div class="rounded-2xl bg-white/10 border border-white/10 p-3.5">
+                            <div class="text-xl sm:text-2xl font-extrabold text-white">7</div>
+                            <div class="text-[11px] sm:text-xs text-indigo-200 mt-0.5">Kemahiran Teras (35 Item)</div>
+                        </div>
+                        <div class="rounded-2xl bg-white/10 border border-white/10 p-3.5">
+                            <div class="text-xl sm:text-2xl font-extrabold text-white">6</div>
+                            <div class="text-[11px] sm:text-xs text-indigo-200 mt-0.5">Amalan Utama (30 Item)</div>
+                        </div>
+                        <div class="rounded-2xl bg-white/10 border border-white/10 p-3.5">
+                            <div class="text-xl sm:text-2xl font-extrabold text-emerald-300">65</div>
+                            <div class="text-[11px] sm:text-xs text-indigo-200 mt-0.5">Jumlah Item &amp; Intervensi</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid Borang Pendaftaran & Maklumat Skala -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Borang Pendaftaran Peserta -->
+                <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7">
+                    <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Pendaftaran Maklumat Peserta</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Lengkapkan maklumat berikut untuk memulakan soal selidik 65 item dan menyimpan laporan anda.</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="addNewParticipant()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors" title="Kosongkan borang untuk peserta baharu">
+                                Reset Borang
+                            </button>
+                            <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold">Langkah 1</span>
+                        </div>
+                    </div>
+
+                    <form id="registration-form" onsubmit="startAssessment(event)" class="mt-5 space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="resp-name" class="block text-xs font-bold text-slate-700 mb-1.5">Nama Penuh / Kod Responden <span class="text-rose-500">*</span></label>
+                                <input id="resp-name" type="text" required placeholder="Contoh: Cikgu Aina / R001"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all">
+                            </div>
+                            <div>
+                                <label for="resp-role" class="block text-xs font-bold text-slate-700 mb-1.5">Kategori Responden <span class="text-rose-500">*</span></label>
+                                <select id="resp-role" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all">
+                                    <option value="">-- Pilih Kategori --</option>
+                                    <option value="Guru">Guru / Pendidik</option>
+                                    <option value="Murid Sekolah Menengah">Murid Sekolah Menengah</option>
+                                    <option value="Murid Sekolah Rendah">Murid Sekolah Rendah</option>
+                                    <option value="Pentadbir Sekolah / PPD / JPN">Pentadbir Sekolah / PPD / JPN</option>
+                                    <option value="Pensyarah / Pelajar IPT">Pensyarah / Pelajar IPT</option>
+                                    <option value="Umum / Penyelidik">Umum / Penyelidik</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="resp-org" class="block text-xs font-bold text-slate-700 mb-1.5">Sekolah / Institusi / Organisasi <span class="text-rose-500">*</span></label>
+                                <input id="resp-org" type="text" required placeholder="Contoh: SMK Seri Perdana / PPD Kota Bharu"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all">
+                            </div>
+                            <div>
+                                <label for="resp-state" class="block text-xs font-bold text-slate-700 mb-1.5">Negeri <span class="text-rose-500">*</span></label>
+                                <select id="resp-state" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all">
+                                    <option value="">-- Pilih Negeri --</option>
+                                    <option value="Johor">Johor</option>
+                                    <option value="Kedah">Kedah</option>
+                                    <option value="Kelantan">Kelantan</option>
+                                    <option value="Melaka">Melaka</option>
+                                    <option value="Negeri Sembilan">Negeri Sembilan</option>
+                                    <option value="Pahang">Pahang</option>
+                                    <option value="Perak">Perak</option>
+                                    <option value="Perlis">Perlis</option>
+                                    <option value="Pulau Pinang">Pulau Pinang</option>
+                                    <option value="Sabah">Sabah</option>
+                                    <option value="Sarawak">Sarawak</option>
+                                    <option value="Selangor">Selangor</option>
+                                    <option value="Terengganu">Terengganu</option>
+                                    <option value="WP Kuala Lumpur">WP Kuala Lumpur</option>
+                                    <option value="WP Labuan">WP Labuan</option>
+                                    <option value="WP Putrajaya">WP Putrajaya</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="resp-gender" class="block text-xs font-bold text-slate-700 mb-1.5">Jantina <span class="text-rose-500">*</span></label>
+                                <select id="resp-gender" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all">
+                                    <option value="">-- Pilih Jantina --</option>
+                                    <option value="Lelaki">Lelaki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="resp-age" class="block text-xs font-bold text-slate-700 mb-1.5">Kumpulan Umur <span class="text-rose-500">*</span></label>
+                                <select id="resp-age" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all">
+                                    <option value="">-- Pilih Kumpulan Umur --</option>
+                                    <option value="Bawah 13 tahun">Bawah 13 tahun</option>
+                                    <option value="13 - 17 tahun">13 - 17 tahun</option>
+                                    <option value="18 - 25 tahun">18 - 25 tahun</option>
+                                    <option value="26 - 35 tahun">26 - 35 tahun</option>
+                                    <option value="36 - 45 tahun">36 - 45 tahun</option>
+                                    <option value="46 - 55 tahun">46 - 55 tahun</option>
+                                    <option value="56 tahun ke atas">56 tahun ke atas</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm sm:text-base shadow-lg shadow-brand-600/25 transition-all">
+                                Mula Menjawab Soal Selidik (65 Item)
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Panduan Skala Likert & Kerahsiaan -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+                        <h3 class="text-sm font-extrabold text-slate-900">Panduan Skala Likert 5-Mata</h3>
+                        <p class="text-xs text-slate-500 mt-1">Pilih satu skor yang paling tepat menggambarkan tahap amalan dan kemahiran sebenar anda:</p>
+                        <div class="mt-4 space-y-2 text-xs">
+                            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 font-extrabold flex items-center justify-center shrink-0">1</span>
+                                <div><strong class="text-slate-800">Sangat Tidak Setuju (STS)</strong> &mdash; Tidak pernah / belum menguasai</div>
+                            </div>
+                            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                <span class="w-7 h-7 rounded-lg bg-orange-100 text-orange-700 font-extrabold flex items-center justify-center shrink-0">2</span>
+                                <div><strong class="text-slate-800">Tidak Setuju (TS)</strong> &mdash; Jarang diamalkan / tahap asas</div>
+                            </div>
+                            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 font-extrabold flex items-center justify-center shrink-0">3</span>
+                                <div><strong class="text-slate-800">Neutral / Kurang Setuju (N)</strong> &mdash; Kadang-kadang / sederhana</div>
+                            </div>
+                            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-extrabold flex items-center justify-center shrink-0">4</span>
+                                <div><strong class="text-slate-800">Setuju (S)</strong> &mdash; Kerap diamalkan dengan baik</div>
+                            </div>
+                            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 font-extrabold flex items-center justify-center shrink-0">5</span>
+                                <div><strong class="text-slate-800">Sangat Setuju (SS)</strong> &mdash; Konsisten dan sangat mahir</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-50/70 rounded-3xl border border-indigo-200/70 p-5 text-xs text-indigo-950 space-y-2">
+                        <div class="font-extrabold text-sm text-indigo-900">Kerahsiaan &amp; Output Laporan</div>
+                        <p class="leading-relaxed">
+                            Jawapan yang dihantar akan diproses secara automatik untuk menjana <strong>Graf Radar 7 Kemahiran &amp; 6 Amalan</strong>, <strong>3 Kekuatan Utama</strong>, <strong>3 Keutamaan Intervensi</strong>, serta dokumen laporan yang boleh dimuat turun dalam format <strong>Word (.doc)</strong>, <strong>HTML</strong>, atau <strong>PDF</strong>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAPARAN 2: BORANG PENILAIAN (65 ITEM) ==================== -->
+        <section id="view-assessment" class="hidden fade-in space-y-5">
+            <!-- Maklumat Peserta Berdaftar & Pilihan Paparan -->
+            <div class="bg-brand-900 text-white rounded-2xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs sm:text-sm font-bold truncate" id="assess-resp-name">Peserta Berdaftar</div>
+                        <div class="text-[11px] text-indigo-200 truncate" id="assess-resp-meta">-</div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex rounded-xl bg-white/10 p-1 text-[11px] font-semibold">
+                        <button type="button" id="mode-btn-step" onclick="setAssessmentDisplayMode('step')" class="px-2.5 py-1 rounded-lg bg-white text-brand-900 shadow-sm transition-all">13 Langkah</button>
+                        <button type="button" id="mode-btn-all" onclick="setAssessmentDisplayMode('all')" class="px-2.5 py-1 rounded-lg text-indigo-100 hover:text-white transition-all">Semua 65 Soalan</button>
+                    </div>
+                    <button type="button" onclick="simulateAnswers()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-[11px] font-semibold text-emerald-100 transition-colors" title="Isi jawapan rawak bagi tujuan ujian pantas">
+                        Simulasi Jawapan
+                    </button>
+                    <button type="button" onclick="addNewParticipant()" class="px-2.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-[11px] font-semibold text-amber-100 transition-colors" title="Reset sesi untuk peserta baharu">
+                        + Peserta Baharu
+                    </button>
+                    <button type="button" onclick="navigateView('landing')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white transition-colors">
+                        Ubah Profil
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Kemajuan & Navigasi Konstruk -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span id="assess-section-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">BAHAGIAN A</span>
+                        <h2 id="assess-construct-title" class="mt-1.5 text-lg sm:text-xl font-extrabold text-slate-900">K1. Pemikiran Kritis</h2>
+                    </div>
+                    <div class="text-left sm:text-right shrink-0">
+                        <div class="text-xs font-semibold text-slate-500">Kemajuan Menjawab</div>
+                        <div class="text-sm sm:text-base font-extrabold text-brand-700">
+                            <span id="assess-answered-count">0</span> / 65 Item (<span id="assess-percent">0</span>%)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bar Kemajuan -->
+                <div class="mt-3 w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="assess-progress-bar" class="h-full bg-gradient-to-r from-brand-600 to-teal-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                </div>
+
+                <!-- Pil Lompatan Pantas 13 Konstruk -->
+                <div id="construct-pills" class="mt-4 flex items-center gap-1.5 overflow-x-auto pb-1">
+                    <!-- Dijana oleh JS -->
+                </div>
+            </div>
+
+            <!-- Senarai Kad Item Soal Selidik -->
+            <div id="assessment-items-container" class="space-y-4">
+                <!-- Dijana oleh JS -->
+            </div>
+
+            <!-- Bar Tindakan Bawah -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <button type="button" id="btn-prev-step" onclick="changeStep(-1)" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    Konstruk Sebelum
+                </button>
+
+                <div id="step-indicator-wrap" class="text-xs font-medium text-slate-500">
+                    Langkah <span id="step-indicator-num" class="font-bold text-slate-800">1</span> daripada 13
+                </div>
+
+                <div class="w-full sm:w-auto flex flex-col sm:flex-row gap-2">
+                    <button type="button" id="btn-next-step" onclick="changeStep(1)" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all">
+                        Konstruk Seterusnya
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+
+                    <button type="button" id="btn-submit-assessment" onclick="submitAssessment()" class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/25 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        Hantar &amp; Jana Laporan
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAPARAN 3: LAPORAN ANALISIS & PELAN INTERVENSI ==================== -->
+        <section id="view-report" class="hidden fade-in space-y-6">
+            <!-- Bar Tindakan Laporan -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 no-print">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-report-back" onclick="handleReportBack()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                        </svg>
+                        <span id="btn-report-back-text">Penilaian Baharu</span>
+                    </button>
+                    <button type="button" onclick="addNewParticipant()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                        </svg>
+                        Tambah Peserta Baharu
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="downloadReportWord()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Muat Turun Word (.doc)
+                    </button>
+                    <button type="button" onclick="downloadReportHtml()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        Muat Turun HTML
+                    </button>
+                    <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                        Cetak / Simpan PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kepala Laporan & Skor Keseluruhan -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 print-shadow-none">
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-slate-200">
+                    <div>
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-brand-600">Laporan Rasmi Profil Literasi AI (IK-LAI KPM)</div>
+                        <h2 id="rep-name" class="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900">-</h2>
+                        <div id="rep-meta" class="mt-2 text-xs sm:text-sm text-slate-600 space-y-1">
+                            <!-- Dijana oleh JS -->
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-4 bg-slate-50 rounded-2xl border border-slate-200 p-4 sm:p-5 shrink-0">
+                        <div class="text-center">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Skor Min Akhir</div>
+                            <div id="rep-overall-mean" class="text-3xl sm:text-4xl font-extrabold text-brand-700 mt-0.5">0.00</div>
+                            <div class="text-xs text-slate-500 font-medium">daripada 5.00 (<span id="rep-overall-pct">0</span>%)</div>
+                        </div>
+                        <div class="h-14 w-px bg-slate-200"></div>
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tahap Penguasaan</div>
+                            <div id="rep-overall-badge" class="mt-1 inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold border">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Bahagian A & B + Sorotan -->
+                <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-4">
+                        <div class="text-xs font-bold text-indigo-700">Bahagian A: 7 Kemahiran</div>
+                        <div id="rep-partA-mean" class="text-2xl font-extrabold text-indigo-950 mt-1">0.00</div>
+                        <div id="rep-partA-level" class="text-xs font-semibold text-indigo-700 mt-0.5">-</div>
+                    </div>
+                    <div class="rounded-2xl bg-teal-50/70 border border-teal-100 p-4">
+                        <div class="text-xs font-bold text-teal-700">Bahagian B: 6 Amalan</div>
+                        <div id="rep-partB-mean" class="text-2xl font-extrabold text-teal-950 mt-1">0.00</div>
+                        <div id="rep-partB-level" class="text-xs font-semibold text-teal-700 mt-0.5">-</div>
+                    </div>
+                    <div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-4">
+                        <div class="text-xs font-bold text-emerald-800">3 Kekuatan Utama</div>
+                        <ul id="rep-top-strengths" class="mt-1.5 text-xs text-emerald-950 space-y-1 font-medium"></ul>
+                    </div>
+                    <div class="rounded-2xl bg-rose-50/70 border border-rose-100 p-4">
+                        <div class="text-xs font-bold text-rose-800">3 Keutamaan Intervensi</div>
+                        <ul id="rep-top-priorities" class="mt-1.5 text-xs text-rose-950 space-y-1 font-medium"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Graf Radar 7 Kemahiran & 6 Amalan -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 print-shadow-none">
+                    <h3 class="text-base font-extrabold text-slate-900">Profil 7 Kemahiran Teras Literasi AI</h3>
+                    <p class="text-xs text-slate-500 mb-4">Skor min (1.00 - 5.00) bagi konstruk K1 hingga K7</p>
+                    <div class="relative h-72 sm:h-80 w-full">
+                        <canvas id="chart-radar-skills"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 print-shadow-none">
+                    <h3 class="text-base font-extrabold text-slate-900">Profil 6 Amalan Utama Literasi AI</h3>
+                    <p class="text-xs text-slate-500 mb-4">Skor min (1.00 - 5.00) bagi konstruk A1 hingga A6</p>
+                    <div class="relative h-72 sm:h-80 w-full">
+                        <canvas id="chart-radar-practices"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jadual Skor Terperinci 13 Konstruk -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 print-shadow-none">
+                <h3 class="text-base font-extrabold text-slate-900">Jadual Skor Terperinci Mengikut Konstruk</h3>
+                <div class="mt-4 overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b-2 border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                                <th class="py-3 pr-3">Kod</th>
+                                <th class="py-3 px-3">Konstruk Literasi AI</th>
+                                <th class="py-3 px-3">Bahagian</th>
+                                <th class="py-3 px-3 text-center">Skor Min</th>
+                                <th class="py-3 px-3 text-center">Peratus</th>
+                                <th class="py-3 pl-3 text-right">Tahap Penguasaan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rep-constructs-table" class="divide-y divide-slate-100">
+                            <!-- Dijana oleh JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pelan Intervensi Tersuai -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 print-shadow-none">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900">Pelan Intervensi &amp; Cadangan Pembangunan Profesional</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Cadangan tindakan praktikal yang disusun khusus berdasarkan tahap skor setiap konstruk anda.</p>
+                    </div>
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold no-print">
+                        <button type="button" id="int-filter-all" onclick="setInterventionFilter('all')" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition-all">Semua (13)</button>
+                        <button type="button" id="int-filter-priority" onclick="setInterventionFilter('priority')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all">Keutamaan (&lt; 3.60)</button>
+                    </div>
+                </div>
+
+                <div id="rep-interventions-list" class="mt-5 space-y-4">
+                    <!-- Dijana oleh JS -->
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+                    Sistem IK-LAI ini dibangunkan oleh <strong class="text-slate-700">Dr Muhamad Affandi Ismail</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAPARAN 4: PANEL ADMIN & PANGKALAN DATA KAJIAN ==================== -->
+        <section id="view-admin" class="hidden fade-in space-y-6">
+            <!-- Header Panel Admin -->
+            <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-lg">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-[11px] font-bold text-emerald-300">
+                            MOD PENYELIDIK &amp; PENTADBIR AKTIF
+                        </div>
+                        <h2 class="mt-2 text-xl sm:text-2xl font-extrabold">Papan Pemuka Pangkalan Data IK-LAI KPM</h2>
+                        <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                            Urus data 65 item peserta, segerak terus ke Google Sheets sasaran, dan eksport data mentah untuk analisis SPSS / Excel.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="addNewParticipant()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-md transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                            </svg>
+                            Tambah Peserta
+                        </button>
+                        <button type="button" onclick="syncFromGoogleSheets(false)" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-md transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Segerak Sheets
+                        </button>
+                        <button type="button" id="btn-push-pending" onclick="pushPendingToGoogleSheets()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-md transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                            Hantar Rekod Tertunda (<span id="pending-count-badge">0</span>)
+                        </button>
+                        <button type="button" onclick="toggleSheetsSetupPanel()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shadow-md transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            Tetapan Google Sheets
+                        </button>
+                        <a id="btn-open-target-sheet" href="https://docs.google.com/spreadsheets/d/1UDuxEw7GnhMx2s_bEaEyvB8jJOSTHBp_u8MRggBcHcI/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                            </svg>
+                            Buka Sheets
+                        </a>
+                        <button type="button" onclick="exportAllCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-md transition-all">
+                            Eksport CSV (SPSS)
+                        </button>
+                        <button type="button" onclick="exportAllJSON()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md transition-all">
+                            Eksport JSON
+                        </button>
+                        <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-semibold transition-all">
+                            Log Keluar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Tetapan Sambungan Google Sheets (Boleh Buka/Tutup) -->
+            <div id="admin-sheets-panel" class="hidden bg-white rounded-3xl border-2 border-amber-300 shadow-sm p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Konfigurasi Penyimpanan Automatik ke Google Sheets Sasaran</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            ID Fail Sasaran: <span id="display-target-sheet-id" class="font-mono font-semibold text-slate-700">1UDuxEw7GnhMx2s_bEaEyvB8jJOSTHBp_u8MRggBcHcI</span>
+                            &bull; <a id="display-target-sheet-link" href="https://docs.google.com/spreadsheets/d/1UDuxEw7GnhMx2s_bEaEyvB8jJOSTHBp_u8MRggBcHcI/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:underline font-semibold">Buka Fail Google Sheets</a>
+                            (Helaian: <strong>Data_Jawapan_65Item</strong> &amp; <strong>Laporan_Intervensi_Peserta</strong>)
+                        </p>
+                    </div>
+                    <span id="sheets-conn-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                        Belum Disambung
+                    </span>
+                </div>
+
+                <!-- Input URL Fail Google Sheets Sasaran -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                    <div class="lg:col-span-8">
+                        <label for="input-google-sheet-url" class="block text-xs font-bold text-slate-700 mb-1.5">URL Fail Google Sheets (Pangkalan Data Sasaran)</label>
+                        <input id="input-google-sheet-url" type="url" value="https://docs.google.com/spreadsheets/d/1UDuxEw7GnhMx2s_bEaEyvB8jJOSTHBp_u8MRggBcHcI/edit?usp=sharing" placeholder="https://docs.google.com/spreadsheets/d/.../edit?usp=sharing"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono bg-emerald-50/40 focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                    <div class="lg:col-span-4 flex gap-2">
+                        <button type="button" onclick="saveGoogleSheetUrl()" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+                            Kemas Kini URL Sheet
+                        </button>
+                        <a id="btn-panel-open-sheet" href="https://docs.google.com/spreadsheets/d/1UDuxEw7GnhMx2s_bEaEyvB8jJOSTHBp_u8MRggBcHcI/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center transition-all">
+                            Buka
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Input URL Web App -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                    <div class="lg:col-span-8">
+                        <label for="input-google-script-url" class="block text-xs font-bold text-slate-700 mb-1.5">URL Web App Google Apps Script (berakhir dengan /exec — untuk kebenaran menulis ke Sheet di atas)</label>
+                        <input id="input-google-script-url" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                    <div class="lg:col-span-4 flex gap-2">
+                        <button type="button" onclick="saveAndTestGoogleScriptUrl()" class="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+                            Uji &amp; Simpan URL
+                        </button>
+                        <button type="button" onclick="clearGoogleScriptUrl()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-all">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panduan & Kod Code.gs -->
+                <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs font-bold text-slate-800">Kod Backend Google Apps Script (Code.gs) — Pra-Konfigurasi ke Fail Sheets Anda</div>
+                        <button type="button" onclick="copyAppsScriptCode()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-all">
+                            Salin Kod Code.gs
+                        </button>
+                    </div>
+                    <ol class="text-xs text-slate-600 list-decimal pl-5 space-y-1">
+                        <li>Buka fail Google Sheets anda menggunakan akaun <strong>Gmail peribadi</strong> (klik butang <em>Buka Sheets</em> di atas).</li>
+                        <li>Klik <strong>Extensions &rarr; Apps Script</strong>, padam semua kod sedia ada, kemudian tampal kod di bawah dan simpan (Ctrl+S).</li>
+                        <li>Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong>. Tetapkan <strong>Execute as: Me</strong> dan <strong>Who has access: Anyone</strong>, lalu klik <strong>Deploy</strong>.</li>
+                        <li>Salin <strong>Web app URL</strong> (<code class="font-mono">/exec</code>), tampal ke ruangan URL di atas, dan klik <strong>Uji &amp; Simpan URL</strong>. (Untuk GitHub Pages, tampal juga URL ini pada pemboleh ubah <code class="font-mono">DEFAULT_GOOGLE_SCRIPT_URL</code> dalam kod <code class="font-mono">index.html</code>).</li>
+                    </ol>
+                    <textarea id="apps-script-code-box" readonly rows="8" class="w-full p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed border border-slate-700 focus:outline-none"></textarea>
+                </div>
+            </div>
+
+            <!-- Kad KPI Populasi Kajian -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Jumlah Responden (N)</div>
+                    <div id="adm-total-n" class="text-3xl font-extrabold text-slate-900 mt-1">0</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Rekod lengkap 65 item</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Min Keseluruhan</div>
+                    <div id="adm-mean-all" class="text-3xl font-extrabold text-brand-700 mt-1">0.00</div>
+                    <div id="adm-level-all" class="text-[11px] font-semibold text-slate-500 mt-0.5">-</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Min 7 Kemahiran (Bhg. A)</div>
+                    <div id="adm-mean-a" class="text-3xl font-extrabold text-indigo-700 mt-1">0.00</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Konstruk K1 - K7</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Min 6 Amalan (Bhg. B)</div>
+                    <div id="adm-mean-b" class="text-3xl font-extrabold text-teal-700 mt-1">0.00</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Konstruk A1 - A6</div>
+                </div>
+            </div>
+
+            <!-- Graf Analitik Populasi -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+                    <h3 class="text-base font-extrabold text-slate-900">Min Populasi Mengikut 13 Konstruk</h3>
+                    <p class="text-xs text-slate-500 mb-4">Perbandingan skor purata semua responden merentasi K1–K7 dan A1–A6</p>
+                    <div class="relative h-72 w-full">
+                        <canvas id="chart-admin-constructs"></canvas>
+                    </div>
+                </div>
+                <div class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+                    <h3 class="text-base font-extrabold text-slate-900">Taburan Tahap Penguasaan</h3>
+                    <p class="text-xs text-slate-500 mb-4">Pecahan bilangan responden mengikut 5 kategori tahap</p>
+                    <div class="relative h-72 w-full">
+                        <canvas id="chart-admin-levels"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jadual Pangkalan Data Responden -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Pangkalan Data Rekod &amp; Jawapan Peserta (65 Item)</h3>
+                        <p class="text-xs text-slate-500">Semua maklumat demografi dan jawapan 65 item peserta tersimpan seperti pangkalan data dan disegerakkan ke Google Sheets.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+                            <button type="button" id="adm-view-summary" onclick="setAdminTableMode('summary')" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition-all">Ringkasan Rekod</button>
+                            <button type="button" id="adm-view-database" onclick="setAdminTableMode('database')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all">Jadual Database (65 Item)</button>
+                        </div>
+                        <input id="admin-search" type="text" oninput="renderAdminTable()" placeholder="Cari nama / institusi / negeri..."
+                            class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:ring-2 focus:ring-brand-500 outline-none w-full sm:w-52">
+                        <select id="admin-filter-role" onchange="renderAdminTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+                            <option value="ALL">Semua Kategori</option>
+                            <option value="Guru">Guru / Pendidik</option>
+                            <option value="Murid Sekolah Menengah">Murid Sekolah Menengah</option>
+                            <option value="Murid Sekolah Rendah">Murid Sekolah Rendah</option>
+                            <option value="Pentadbir Sekolah / PPD / JPN">Pentadbir Sekolah / PPD / JPN</option>
+                            <option value="Pensyarah / Pelajar IPT">Pensyarah / Pelajar IPT</option>
+                            <option value="Umum / Penyelidik">Umum / Penyelidik</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Jadual Paparan Ringkas -->
+                <div id="admin-summary-table-wrap" class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b-2 border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                                <th class="py-3 pr-3">Tarikh &amp; Status</th>
+                                <th class="py-3 px-3">Responden</th>
+                                <th class="py-3 px-3">Kategori &amp; Institusi</th>
+                                <th class="py-3 px-3 text-center">Bhg. A</th>
+                                <th class="py-3 px-3 text-center">Bhg. B</th>
+                                <th class="py-3 px-3 text-center">Min Keseluruhan</th>
+                                <th class="py-3 pl-3 text-right">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-slate-100">
+                            <!-- Dijana oleh JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Jadual Paparan Database Penuh (Semua Maklumat Peserta + 65 Jawapan Item) -->
+                <div id="admin-database-table-wrap" class="hidden overflow-x-auto border border-slate-200 rounded-2xl">
+                    <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+                        <thead id="admin-db-thead" class="bg-slate-900 text-white">
+                            <!-- Dijana oleh JS -->
+                        </thead>
+                        <tbody id="admin-db-tbody" class="divide-y divide-slate-200 bg-white">
+                            <!-- Dijana oleh JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="admin-empty-state" class="hidden py-12 text-center">
+                    <div class="text-sm font-bold text-slate-600">Tiada rekod responden ditemui.</div>
+                    <p class="text-xs text-slate-400 mt-1">Rekod baharu akan terpapar di sini sebaik sahaja peserta melengkapkan soal selidik atau disegerak daripada Google Sheets.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== KAKI HALAMAN ==================== -->
+    <footer class="mt-auto border-t border-slate-200 bg-white py-5 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>Instrumen Soal Selidik IK-LAI (7 Kemahiran &amp; 6 Amalan Literasi AI KPM &bull; 65 Item)</div>
+            <div class="font-semibold text-slate-700">Sistem IK-LAI ini dibangunkan oleh Dr Muhamad Affandi Ismail</div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL PAPARAN DATABASE 65 JAWAPAN INDIVIDU ==================== -->
+    <div id="modal-db-viewer" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl fade-in overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+                <div>
+                    <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Rekod Pangkalan Data Lengkap (65 Item)</div>
+                    <h3 id="db-modal-title" class="text-base sm:text-lg font-bold mt-0.5">-</h3>
+                </div>
+                <button type="button" onclick="closeDatabaseModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="db-modal-body" class="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs sm:text-sm">
+                <!-- Dijana oleh JS -->
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <span class="text-[11px] text-slate-500">Skala Likert: 1=STS, 2=TS, 3=N, 4=S, 5=SS</span>
+                <button type="button" onclick="closeDatabaseModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LOG MASUK ADMIN ==================== -->
+    <div id="modal-admin-login" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">Akses Mod Admin</h3>
+                <button type="button" onclick="closeAdminModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Masukkan kata laluan pentadbir untuk membuka pangkalan data kajian dan tetapan Google Sheets.</p>
+            <form onsubmit="submitAdminLogin(event)" class="mt-4 space-y-4">
+                <div>
+                    <label for="admin-pass-input" class="block text-xs font-bold text-slate-700 mb-1.5">Kata Laluan Admin</label>
+                    <input id="admin-pass-input" type="password" required autocomplete="off" placeholder="Masukkan kata laluan..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                </div>
+                <div id="admin-login-error" class="hidden text-xs font-semibold text-rose-600">Kata laluan tidak tepat. Sila cuba lagi.</div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeAdminModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">Log Masuk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL PENGESAHAN TERSUAI (PENGGANTI confirm()) ==================== -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl fade-in">
+            <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">Sahkan Tindakan</h3>
+            <p id="confirm-msg" class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">-</p>
+            <div class="mt-5 flex gap-2 justify-end">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50">Batal</button>
+                <button type="button" id="confirm-ok-btn" onclick="executeConfirmCallback()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold">Ya, Teruskan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== NOTIFIKASI TOAST ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none no-print"></div>
+
+    <!-- ==================== LOGIK APLIKASI LENGKAP ==================== -->
+    <script>
+        // =========================================================================
+        // 1. DEFINISI INSTRUMEN LENGKAP IK-LAI KPM (13 KONSTRUK x 5 ITEM = 65 ITEM)
+        // =========================================================================
+        const INSTRUMENT = [
+            {
+                id: 'K1', part: 'A', partLabel: 'Bahagian A: 7 Kemahiran Teras Literasi AI',
+                title: 'K1. Pemikiran Kritis', shortTitle: 'Pemikiran Kritis', enTitle: 'Critical Thinking',
+                items: [
+                    { code: 'K1.1', text: 'Saya sentiasa menilai ketepatan dan kesahihan maklumat yang dijanakan oleh AI sebelum menggunakannya dalam tugasan.' },
+                    { code: 'K1.2', text: 'Saya berupaya mengesan potensi bias, stereotaip, atau kecondongan pandangan dalam kandungan janaan AI.' },
+                    { code: 'K1.3', text: 'Saya menyemak sama ada maklumat janaan AI tidak mengandungi unsur yang menjejaskan keharmonian sosial dan keselamatan.' },
+                    { code: 'K1.4', text: 'Saya tidak menerima secara bulat-bulat jawapan janaan AI tanpa membuat semakan silang dengan sumber autoritatif.' },
+                    { code: 'K1.5', text: 'Saya sentiasa berwaspada terhadap kewujudan halusinasi AI (maklumat rekaan yang kelihatan benar) dalam output yang diterima.' }
+                ]
+            },
+            {
+                id: 'K2', part: 'A', partLabel: 'Bahagian A: 7 Kemahiran Teras Literasi AI',
+                title: 'K2. Penyelesaian Masalah', shortTitle: 'Penyelesaian Masalah', enTitle: 'Problem Solving',
+                items: [
+                    { code: 'K2.1', text: 'Saya berupaya menganalisis sesuatu isu dan menentukan kebolehlaksanaan alatan AI dalam membantu menyelesaikan masalah tersebut.' },
+                    { code: 'K2.2', text: 'Saya membuat keputusan strategik berteraskan etika apabila memanfaatkan aplikasi AI untuk tugasan harian.' },
+                    { code: 'K2.3', text: 'Saya menggunakan AI untuk mencapai objektif penyelesaian masalah secara sistematik dan berstruktur.' },
+                    { code: 'K2.4', text: 'Saya mampu memilih alatan AI yang paling sesuai mengikut konteks dan jenis cabaran yang dihadapi.' },
+                    { code: 'K2.5', text: 'Saya menilai keberkesanan penyelesaian berasaskan AI yang dilaksanakan dan membuat penyesuaian jika perlu.' }
+                ]
+            },
+            {
+                id: 'K3', part: 'A', partLabel: 'Bahagian A: 7 Kemahiran Teras Literasi AI',
+                title: 'K3. Pemikiran Komputasional', shortTitle: 'Pemikiran Komputasional', enTitle: 'Computational Thinking',
+                items: [
+                    { code: 'K3.1', text: 'Saya mampu mencerakinkan masalah yang besar dan kompleks kepada sub-tugasan kecil yang mudah diurus.' },
+                    { code: 'K3.2', text: 'Saya berupaya merangka arahan (prompt engineering) yang jelas, berstruktur, dan berkonteks kepada aplikasi AI.' },
+                    { code: 'K3.3', text: 'Saya memahami alur pemprosesan logik dan algoritma yang digunakan oleh sistem AI dalam memproses data input.' },
+                    { code: 'K3.4', text: 'Saya mengamalkan teknik penambahbaikan arahan secara berulang (iterative prompting) untuk mendapatkan output AI yang tepat.' },
+                    { code: 'K3.5', text: 'Saya berupaya menterjemahkan keperluan tugasan kepada langkah-langkah logik yang boleh dioperasikan oleh sistem AI.' }
+                ]
+            },
+            {
+                id: 'K4', part: 'A', partLabel: 'Bahagian A: 7 Kemahiran Teras Literasi AI',
+                title: 'K4. Kreativiti', shortTitle: 'Kreativiti', enTitle: 'Creativity',
+                items: [
+                    { code: 'K4.1', text: 'Saya menggunakan AI sebagai rakan sumbang saran untuk menjana pelbagai sudut pandangan idea baharu yang di luar jangkaan.' },
+                    { code: 'K4.2', text: 'Saya mampu memperhalus, mengolah, dan mengintegrasikan draf janaan AI bagi menghasilkan karya baharu yang asli.' },
+                    { code: 'K4.3', text: 'Saya menggabungkan pelbagai elemen konseptual daripada AI untuk membina pendekatan pembelajaran yang inovatif.' },
+                    { code: 'K4.4', text: 'Saya memanfaatkan pelbagai mod AI Generatif (teks, grafik, audio) untuk menterjemahkan idea kreatif saya.' },
+                    { code: 'K4.5', text: 'Saya memastikan hasil ciptaan berasaskan AI kekal menonjolkan sentuhan dan visi peribadi manusia.' }
+                ]
+            },
+            {
+                id: 'K5', part: 'A', partLabel: 'Bahagian A: 7 Kemahiran Teras Literasi AI',
+                title: 'K5. Komunikasi', shortTitle: 'Komunikasi', enTitle: 'Communication',
+                items: [
+                    { code: 'K5.1', text: 'Saya menjelaskan peranan dan fungsi AI yang digunakan dalam tugasan saya secara telus dan tepat kepada orang lain.' },
+                    { code: 'K5.2', text: 'Saya mengelakkan sikap antropomorfisme (iaitu tidak menganggap AI mempunyai emosi, kesedaran, atau perasaan manusia).' },
+                    { code: 'K5.3', text: 'Saya berupaya menyampaikan maklumat dan hasil janaan AI secara jelas mengikut konteks audiens.' },
+                    { code: 'K5.4', text: 'Saya menyatakan secara jujur penggunaan alatan AI dalam laporan atau pembentangan saya demi memelihara ketelusan.' },
+                    { code: 'K5.5', text: 'Saya boleh menerangkan keupayaan serta batasan teknikal sistem AI kepada rakan sebaya atau rakan sejawat.' }
+                ]
+            },
+            {
+                id: 'K6', part: 'A', partLabel: 'Bahagian A: 7 Kemahiran Teras Literasi AI',
+                title: 'K6. Kolaborasi', shortTitle: 'Kolaborasi', enTitle: 'Collaboration',
+                items: [
+                    { code: 'K6.1', text: 'Saya membahagikan tugasan projek dengan menyerahkan proses pemprosesan data berulang kepada AI.' },
+                    { code: 'K6.2', text: 'Saya mengekalkan peranan manusia bagi tugasan yang memerlukan empati, pertimbangan moral, dan keputusan etika.' },
+                    { code: 'K6.3', text: 'Saya bekerjasama secara efektif dengan peranti AI sebagai ahli pasukan sokongan dalam tugasan kumpulan.' },
+                    { code: 'K6.4', text: 'Saya menggunakan AI untuk memfasilitasi perbincangan dan perkongsian maklumat bersama ahli kumpulan lain.' },
+                    { code: 'K6.5', text: 'Saya mengimbangi agihan tugas antara keupayaan pemprosesan pantas AI dengan keupayaan reflektif manusia.' }
+                ]
+            },
+            {
+                id: 'K7', part: 'A', partLabel: 'Bahagian A: 7 Kemahiran Teras Literasi AI',
+                title: 'K7. Kesedaran Diri dan Sosial', shortTitle: 'Kesedaran Diri & Sosial', enTitle: 'Self & Social Awareness',
+                items: [
+                    { code: 'K7.1', text: 'Saya membuat refleksi secara berkala tentang bagaimana penggunaan AI mempengaruhi corak pemikiran dan emosi saya.' },
+                    { code: 'K7.2', text: 'Saya menyedari kesan pengaplikasian AI terhadap privasi data peribadi dan keselamatan maklumat saya.' },
+                    { code: 'K7.3', text: 'Saya mengambil kira implikasi etika penggunaan AI terhadap kesejahteraan komuniti di sekeliling saya.' },
+                    { code: 'K7.4', text: 'Saya mengawal ketersandaran peribadi terhadap AI agar tidak menjejaskan kemahiran berfikir secara berdikari.' },
+                    { code: 'K7.5', text: 'Saya peka terhadap isu keadilan digital dan memastikan akses AI digunakan tanpa meminggirkan mana-mana pihak.' }
+                ]
+            },
+            {
+                id: 'A1', part: 'B', partLabel: 'Bahagian B: 6 Amalan Utama Literasi AI',
+                title: 'A1. Memahami AI', shortTitle: 'Memahami AI', enTitle: 'Understanding AI',
+                items: [
+                    { code: 'A1.1', text: 'Saya boleh menjelaskan perbezaan asas antara kecerdasan manusia dengan sistem AI menggunakan ayat sendiri.' },
+                    { code: 'A1.2', text: 'Saya mengenal pasti pelbagai contoh aplikasi AI yang wujud dalam kehidupan harian (seperti bot sembang, sistem cadangan, atau pengecaman wajah).' },
+                    { code: 'A1.3', text: 'Saya memahami bahawa kualiti dan kuantiti data input mempengaruhi kejituan output sistem AI.' },
+                    { code: 'A1.4', text: 'Saya memahami bahawa sistem AI beroperasi berasaskan algoritma dan pembelajaran mesin (machine learning).' },
+                    { code: 'A1.5', text: 'Saya sedar tentang implikasi pengumpulan data peribadi oleh sistem AI semasa berinteraksi dengan aplikasi digital.' }
+                ]
+            },
+            {
+                id: 'A2', part: 'B', partLabel: 'Bahagian B: 6 Amalan Utama Literasi AI',
+                title: 'A2. Menilai Secara Kritis', shortTitle: 'Menilai Secara Kritis', enTitle: 'Evaluating Critically',
+                items: [
+                    { code: 'A2.1', text: 'Saya sentiasa menyemak fakta atau data penting janaan AI dengan merujuk sekurang-kurangnya dua sumber sahih yang berasingan.' },
+                    { code: 'A2.2', text: 'Saya menganalisis perenggan kandungan janaan AI untuk mengesan kecenderungan stereotaip atau berat sebelah.' },
+                    { code: 'A2.3', text: 'Saya berwaspada dan berupaya mengesan ancaman kandungan palsu (deepfake) atau berita rekaan dalam talian.' },
+                    { code: 'A2.4', text: 'Saya menilai implikasi etika dan isu plagiarisme sebelum menggunakan draf kandungan janaan AI.' },
+                    { code: 'A2.5', text: 'Saya menyedari batasan keupayaan AI dalam memberikan maklumat yang tepat bagi topik-topik kompleks.' }
+                ]
+            },
+            {
+                id: 'A3', part: 'B', partLabel: 'Bahagian B: 6 Amalan Utama Literasi AI',
+                title: 'A3. Menggunakan Alatan AI', shortTitle: 'Menggunakan Alatan AI', enTitle: 'Using AI Tools',
+                items: [
+                    { code: 'A3.1', text: 'Saya menulis arahan (prompt) yang lengkap dengan menetapkan konteks, peranan, dan format output yang spesifik.' },
+                    { code: 'A3.2', text: 'Saya mengubah suai dan memperhalus arahan (prompt) secara berulang kali (iterative prompting) untuk meningkatkan mutu jawapan.' },
+                    { code: 'A3.3', text: 'Saya mahir memilih dan menggunakan pelbagai alatan AI (teks, imej, analitik data) mengikut kesesuaian jenis tugasan.' },
+                    { code: 'A3.4', text: 'Saya mematuhi garis panduan keselamatan siber dan polisi institusi semasa mengendalikan aplikasi AI.' },
+                    { code: 'A3.5', text: 'Saya mengamalkan kaedah penggunaan alatan AI yang beretika dengan memelihara hak cipta dan harta intelek.' }
+                ]
+            },
+            {
+                id: 'A4', part: 'B', partLabel: 'Bahagian B: 6 Amalan Utama Literasi AI',
+                title: 'A4. Mengurus Aliran Kerja AI', shortTitle: 'Mengurus Aliran Kerja', enTitle: 'Managing AI Workflows',
+                items: [
+                    { code: 'A4.1', text: 'Saya membuat keputusan secara rasional tentang tugasan yang perlu dilakukan oleh manusia berbanding tugasan yang boleh diserahkan kepada AI.' },
+                    { code: 'A4.2', text: 'Saya memecahkan projek besar kepada sub-tugasan kecil dan mengagihkan proses berulang berasaskan data kepada sistem AI.' },
+                    { code: 'A4.3', text: 'Saya mengekalkan peranan manusia sebagai pengawal utama (Human-in-the-Loop) dalam membuat keputusan akhir projek.' },
+                    { code: 'A4.4', text: 'Saya menyusun langkah-langkah kerja yang mengintegrasikan AI secara efisien bagi menjimatkan masa dan tenaga.' },
+                    { code: 'A4.5', text: 'Saya mengurus aliran kerja kumpulan secara saksama apabila memanfaatkan alatan AI sebagai alat sokongan pasukan.' }
+                ]
+            },
+            {
+                id: 'A5', part: 'B', partLabel: 'Bahagian B: 6 Amalan Utama Literasi AI',
+                title: 'A5. Mencipta dengan AI', shortTitle: 'Mencipta dengan AI', enTitle: 'Creating with AI',
+                items: [
+                    { code: 'A5.1', text: 'Saya menggunakan bot sembang AI sebagai rakan sumbang saran untuk menjana idea awal apabila menghadapi kebuntuan kreatif.' },
+                    { code: 'A5.2', text: 'Saya memanfaatkan AI untuk menghasilkan draf awal kandungan kreatif (penulisan, lakaran idea, atau skrip).' },
+                    { code: 'A5.3', text: 'Saya mengolah semula output janaan AI dengan memasukkan sudut pandangan dan sentuhan peribadi manusia.' },
+                    { code: 'A5.4', text: 'Saya memastikan karya ciptaan akhir tidak mengandungi unsur plagiarisme atau pelanggaran hak cipta intelek.' },
+                    { code: 'A5.5', text: 'Saya menggabungkan pelbagai bentuk media janaan AI untuk menterjemahkan konsep ciptaan yang unik.' }
+                ]
+            },
+            {
+                id: 'A6', part: 'B', partLabel: 'Bahagian B: 6 Amalan Utama Literasi AI',
+                title: 'A6. Berinovasi untuk Penyelesaian Masalah', shortTitle: 'Berinovasi & Masalah', enTitle: 'Innovating for Problem Solving',
+                items: [
+                    { code: 'A6.1', text: 'Saya mengenal pasti masalah sebenar di persekitaran sekolah atau komuniti dan merancang penyelesaian berteraskan AI.' },
+                    { code: 'A6.2', text: 'Saya melakar aliran kerja atau papan cerita (storyboard) bagi cadangan aplikasi AI mudah untuk membantu pembelajaran rakan.' },
+                    { code: 'A6.3', text: 'Saya berkeyakinan membentangkan idea inovasi berasaskan AI yang memberikan impak positif kepada masyarakat.' },
+                    { code: 'A6.4', text: 'Saya mengaplikasikan gabungan kemahiran literasi AI untuk mereka bentuk projek penyelesaian isu dunia sebenar.' },
+                    { code: 'A6.5', text: 'Saya memastikan inovasi berteraskan AI yang dibangunkan mematuhi prinsip etika, keterangkuman, dan nilai kemanusiaan.' }
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // 2. PANGKALAN DATA PELAN INTERVENSI (3 TAHAP x 13 KONSTRUK)
+        // =========================================================================
+        const INTERVENTIONS = {
+            K1: {
+                low: [
+                    'Amalkan protokol semakan silang 2-Sumber: setiap fakta, statistik, atau rujukan janaan AI mesti disahkan dengan dokumen rasmi/jurnal autoritatif sebelum digunakan.',
+                    'Gunakan senarai semak pengesanan halusinasi AI dan bias (semak tarikh, nama tokoh, kesahihan pautan, serta keseimbangan perspektif budaya tempatan).',
+                    'Sertai bengkel asas Literasi Maklumat & Penilaian Kritis Kandungan Generatif.'
+                ],
+                mid: [
+                    'Latih diri membuat ujian tekanan (stress-test) terhadap jawapan AI dengan meminta AI menyenaraikan hujah balas serta batasan jawapannya sendiri.',
+                    'Bina rubrik penilaian kendiri bagi mengaudit bias budaya, jantina, dan keselamatan sosial dalam bahan janaan AI.'
+                ],
+                high: [
+                    'Terajui sesi perkongsian amalan terbaik (PLC) mengenai teknik audit ketepatan dan pengesanan halusinasi AI di peringkat sekolah atau institusi.',
+                    'Bangunkan garis panduan semakan fakta berasaskan AI untuk kegunaan rakan sejawat atau murid.'
+                ]
+            },
+            K2: {
+                low: [
+                    'Mulakan dengan matriks keputusan mudah: senaraikan masalah tugasan dan kenal pasti bahagian mana yang sesuai dibantu oleh AI berbanding pertimbangan manusia.',
+                    'Pelajari fungsi asas sekurang-kurangnya 3 kategori alatan AI (teks, visual, analitik ringkas) supaya pemilihan alatan menepati jenis masalah.'
+                ],
+                mid: [
+                    'Terapkan kitaran PDSA (Plan-Do-Study-Act) apabila menggunakan AI dalam penyelesaian masalah untuk menilai keberkesanan output dan membuat penambahbaikan.',
+                    'Pastikan setiap pemilihan penyelesaian AI menyertakan semakan implikasi etika dan kebolehlaksanaan kos/masa.'
+                ],
+                high: [
+                    'Reka bentuk kajian kes penyelesaian masalah kompleks berteraskan AI secara beretika untuk dijadikan rujukan komuniti profesional.',
+                    'Bimbing rakan sejawat dalam memilih seni bina alatan AI yang optimum bagi tugasan strategik.'
+                ]
+            },
+            K3: {
+                low: [
+                    'Gunakan rangka kerja penulisan arahan berstruktur seperti R-T-C-F (Role, Task, Context, Format) bagi mengelakkan prompt yang terlalu umum.',
+                    'Latih kemahiran leraian (decomposition): pecahkan tugasan besar kepada 3 hingga 5 sub-arahan berturutan sebelum dimasukkan ke dalam AI.'
+                ],
+                mid: [
+                    'Amalkan teknik iterative prompting (perhalusi arahan minimum 2-3 pusingan) dan gunakan contoh input-output (few-shot prompting) untuk meningkatkan ketepatan.',
+                    'Terokai konsep asas algoritma, token, dan cara model AI memproses corak data bagi memperkukuh logik arahan.'
+                ],
+                high: [
+                    'Bina pustaka templat prompt berkualiti tinggi (Prompt Library) yang boleh dikongsi dan disesuaikan mengikut subjek atau bidang tugas.',
+                    'Eksperimen dengan rantaian arahan (prompt chaining) dan automasi aliran kerja logik untuk masalah berskala besar.'
+                ]
+            },
+            K4: {
+                low: [
+                    'Gunakan AI pada fasa pencetusan idea (brainstorming) sahaja terlebih dahulu, kemudian olah draf akhir sepenuhnya menggunakan gaya bahasa dan suara sendiri.',
+                    'Cuba integrasikan sekurang-kurangnya dua mod AI (contohnya teks + grafik/infografik) untuk tugasan kreatif mingguan.'
+                ],
+                mid: [
+                    'Gunakan teknik pancingan perspektif (minta AI mencadangkan 5 sudut pandangan berbeza atau analogi rentas bidang) sebelum mensintesis karya asli.',
+                    'Tetapkan nisbah suntingan manusia yang jelas agar sentuhan kreatif dan konteks tempatan sentiasa mendominasi hasil akhir.'
+                ],
+                high: [
+                    'Hasilkan projek kreatif pelbagai mod (teks, visual, audio, interaktif) yang menonjolkan keaslian visi manusia bersama sokongan AI.',
+                    'Kongsikan proses co-creation manusia-AI anda dalam pameran inovasi atau komuniti kreatif pendidikan.'
+                ]
+            },
+            K5: {
+                low: [
+                    'Biasakan menyertakan penyataan ketelusan ringkas (contoh: "Draf awal dijana dengan bantuan AI dan disemak sepenuhnya oleh penulis") pada laporan atau pembentangan.',
+                    'Fahami dan jelaskan bahawa AI adalah perisian statistik tanpa emosi atau kesedaran (elakkan antropomorfisme semasa berkomunikasi tentang AI).'
+                ],
+                mid: [
+                    'Sesuaikan penjelasan hasil janaan AI mengikut tahap kefahaman audiens (murid, ibu bapa, pentadbir) dengan menyatakan batasan teknikal sistem.',
+                    'Sediakan templat deklarasi penggunaan AI yang seragam untuk tugasan kelas atau laporan organisasi.'
+                ],
+                high: [
+                    'Jadilah jurucakap atau fasilitator komunikasi beretika AI yang mampu menerangkan potensi serta had teknikal AI kepada komuniti secara jelas dan berhemah.'
+                ]
+            },
+            K6: {
+                low: [
+                    'Tetapkan pembahagian tugas projek yang jelas: serahkan ringkasan data berulang kepada AI, manakala keputusan empati, nilai, dan kesimpulan dipegang sepenuhnya oleh manusia.',
+                    'Gunakan AI secara telus dalam perbincangan kumpulan untuk menyusun minit, agenda, atau soalan pencetus perbincangan.'
+                ],
+                mid: [
+                    'Wujudkan piagam kolaborasi kumpulan manusia-AI yang menetapkan peranan setiap ahli serta semakan kualiti bersama terhadap output AI.',
+                    'Imbangi kelajuan pemprosesan AI dengan masa refleksi berkumpulan sebelum keputusan projek dimuktamadkan.'
+                ],
+                high: [
+                    'Rintis model kolaborasi hibrid manusia-AI dalam projek rentas panitia/jabatan dan dokumentasikan impaknya terhadap produktiviti serta kualiti keputusan.'
+                ]
+            },
+            K7: {
+                low: [
+                    'Elakkan memasukkan data peribadi sensitif (nama penuh murid, nombor kad pengenalan, alamat, rekod sulit) ke dalam mana-mana platform AI awam.',
+                    'Tetapkan "zon bebas AI" untuk latihan berfikir kendiri secara berkala supaya keupayaan penaakulan asli tidak merosot akibat ketersandaran berlebihan.'
+                ],
+                mid: [
+                    'Lakukan refleksi bulanan mengenai corak kebergantungan terhadap AI, impak emosi, dan kesaksamaan akses digital dalam kalangan komuniti anda.',
+                    'Semak tetapan privasi dan polisi penggunaan data pada setiap aplikasi AI yang digunakan.'
+                ],
+                high: [
+                    'Pelopori kempen kesedaran keselamatan data, kesejahteraan digital, dan keterangkuman akses AI agar tiada kumpulan yang terpinggir.'
+                ]
+            },
+            A1: {
+                low: [
+                    'Ikuti modul pengenalan asas AI & Pembelajaran Mesin (Machine Learning) bagi membezakan kecerdasan manusia, automasi biasa, dan AI generatif.',
+                    'Senaraikan aplikasi AI harian yang digunakan (carian, cadangan kandungan, terjemahan) dan fahami bagaimana data input menentukan kualiti output.'
+                ],
+                mid: [
+                    'Dalami konsep latihan data (training data), ketepatan model, dan implikasi pengumpulan jejak digital peribadi dalam ekosistem AI moden.'
+                ],
+                high: [
+                    'Bangunkan bahan penerangan ringkas (infografik/video pendek) untuk membantu rakan sejawat atau murid memahami cara kerja asas AI dengan mudah.'
+                ]
+            },
+            A2: {
+                low: [
+                    'Laksanakan langkah wajib "Semak Sebelum Guna": sahkan fakta melalui dua sumber sahih dan jalankan semakan plagiarisme sebelum mengedarkan bahan.',
+                    'Pelajari tanda-tanda visual dan konteks bagi mengesan kandungan palsu (deepfake) serta berita rekaan janaan AI.'
+                ],
+                mid: [
+                    'Gunakan teknik analisis wacana ringkas untuk mengenal pasti stereotaip tersembunyi dan had liputan AI bagi topik tempatan atau kompleks.'
+                ],
+                high: [
+                    'Tubuhkan kumpulan semakan kualiti atau mentor penilaian kritis AI bagi memperkukuh integriti akademik di institusi anda.'
+                ]
+            },
+            A3: {
+                low: [
+                    'Latih penulisan prompt berformat lengkap (konteks + peranan + format output) dan biasakan membuat penambahbaikan sekurang-kurangnya 2 pusingan.',
+                    'Baca dan patuhi polisi keselamatan siber, hak cipta, serta garis panduan rasmi penggunaan AI di institusi/KPM.'
+                ],
+                mid: [
+                    'Kembangkan penguasaan pelbagai alatan AI (penulisan, visual, pembentangan, analitik data) dan pilih alatan paling selamat serta mematuhi hak cipta.'
+                ],
+                high: [
+                    'Susun bengkel praktikal "Hands-on Alatan AI Beretika" bagi meningkatkan kecekapan teknikal dan pematuhan keselamatan siber warga institusi.'
+                ]
+            },
+            A4: {
+                low: [
+                    'Lakarkan carta aliran kerja mudah bagi satu tugasan rutin untuk menandakan titik kawalan manusia (Human-in-the-Loop) sebelum memuktamadkan hasil.',
+                    'Agihkan hanya kerja mekanikal berulang (penyusunan jadual, draf struktur) kepada AI sambil mengekalkan semakan akhir oleh manusia.'
+                ],
+                mid: [
+                    'Optimumkan aliran kerja bersepadu AI untuk menjimatkan masa persediaan serta pastikan pengagihan beban kerja kumpulan kekal adil.'
+                ],
+                high: [
+                    'Bangunkan Prosedur Operasi Standard (SOP) aliran kerja Human-in-the-Loop yang boleh direplikasi oleh pasukan atau organisasi lain.'
+                ]
+            },
+            A5: {
+                low: [
+                    'Gunakan AI sebagai rakan sumbang saran draf awal sahaja, kemudian tulis semula menggunakan olahan asli dan semak pematuhan hak cipta intelek.',
+                    'Mula bereksperimen menggabungkan teks dengan lakaran visual atau skrip pendek bagi memperkaya bahan pembelajaran.'
+                ],
+                mid: [
+                    'Integrasikan pelbagai media janaan AI (teks, grafik, audio) yang disunting rapi dengan nilai estetika dan perspektif peribadi manusia.'
+                ],
+                high: [
+                    'Terbitkan portfolio karya kreatif berbantukan AI yang beretika dan bebas plagiarisme sebagai penanda aras inovasi kandungan.'
+                ]
+            },
+            A6: {
+                low: [
+                    'Kenal pasti satu masalah kecil tetapi nyata di bilik darjah/komuniti, kemudian lakarkan papan cerita (storyboard) penyelesaian mudah berbantukan AI.',
+                    'Pastikan setiap cadangan inovasi menyertakan semakan prinsip etika, keterangkuman, dan nilai kemanusiaan.'
+                ],
+                mid: [
+                    'Bangunkan prototaip projek penyelesaian masalah dunia sebenar berasaskan gabungan kemahiran literasi AI dan uji rintis bersama rakan.',
+                    'Latih kemahiran pembentangan impak inovasi secara tersusun kepada pemegang taruh.'
+                ],
+                high: [
+                    'Skalakan inovasi berteraskan AI anda ke peringkat pertandingan inovasi, penerbitan amalan terbaik, atau pelaksanaan komuniti secara menyeluruh.'
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 3. PENGURUSAN KEADAAN APLIKASI & KONFIGURASI GOOGLE SHEETS SASARAN
+        // =========================================================================
+        const DEFAULT_SPREADSHEET_ID = '1UDuxEw7GnhMx2s_bEaEyvB8jJOSTHBp_u8MRggBcHcI';
+        const DEFAULT_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1UDuxEw7GnhMx2s_bEaEyvB8jJOSTHBp_u8MRggBcHcI/edit?usp=sharing';
+
+        // PENTING UNTUK GITHUB PAGES: Tampal URL Web App Apps Script anda (/exec) di bawah sebelum muat naik
+        const DEFAULT_GOOGLE_SCRIPT_URL = '';
+        const ADMIN_PASSWORD = '12345';
+
+        const state = {
+            currentView: 'landing',
+            currentStep: 0,
+            assessmentDisplayMode: 'step', // 'step' | 'all'
+            adminTableMode: 'summary',     // 'summary' | 'database'
+            profile: null,
+            answers: {},
+            activeReport: null,
+            viewingFromAdmin: false,
+            interventionFilter: 'all',
+            isAdmin: false,
+            responses: [],
+            targetSheetUrl: DEFAULT_SPREADSHEET_URL,
+            googleScriptUrl: DEFAULT_GOOGLE_SCRIPT_URL,
+            sheetsReady: false,
+            charts: {
+                radarSkills: null,
+                radarPractices: null,
+                adminConstructs: null,
+                adminLevels: null
+            },
+            confirmCallback: null
+        };
+
+        // =========================================================================
+        // 4. UTILITI ASAS, KESELAMATAN TEKS & INTERPRETASI SKOR
+        // =========================================================================
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function csvCell(val) {
+            const s = String(val == null ? '' : val).replace(/"/g, '""');
+            return `"${s}"`;
+        }
+
+        function getGoogleScriptUrl() {
+            return (state.googleScriptUrl || DEFAULT_GOOGLE_SCRIPT_URL || '').trim();
+        }
+
+        function extractSpreadsheetId(url) {
+            const match = String(url || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            return match ? match[1] : '';
+        }
+
+        function getTargetSheetUrl() {
+            return (state.targetSheetUrl || DEFAULT_SPREADSHEET_URL).trim();
+        }
+
+        function getTargetSpreadsheetId() {
+            return extractSpreadsheetId(getTargetSheetUrl()) || DEFAULT_SPREADSHEET_ID;
+        }
+
+        function syncTargetSheetUI() {
+            const sheetUrl = getTargetSheetUrl();
+            const sheetId = getTargetSpreadsheetId();
+
+            const btnTop = document.getElementById('btn-open-target-sheet');
+            const btnPanel = document.getElementById('btn-panel-open-sheet');
+            const linkText = document.getElementById('display-target-sheet-link');
+            const idSpan = document.getElementById('display-target-sheet-id');
+            const urlInput = document.getElementById('input-google-sheet-url');
+            const codeBox = document.getElementById('apps-script-code-box');
+
+            if (btnTop) btnTop.href = sheetUrl;
+            if (btnPanel) btnPanel.href = sheetUrl;
+            if (linkText) linkText.href = sheetUrl;
+            if (idSpan) idSpan.textContent = sheetId;
+            if (urlInput) urlInput.value = sheetUrl;
+            if (codeBox) codeBox.value = getAppsScriptTemplate();
+        }
+
+        window.saveGoogleSheetUrl = function() {
+            const input = document.getElementById('input-google-sheet-url');
+            const url = (input && input.value ? input.value : '').trim();
+            const extractedId = extractSpreadsheetId(url);
+            if (!extractedId) {
+                showToast('URL Google Sheets tidak sah. Sila masukkan pautan penuh https://docs.google.com/spreadsheets/d/...', 'error');
+                return;
+            }
+            state.targetSheetUrl = url;
+            syncTargetSheetUI();
+            showToast(`URL Google Sheets berjaya dikemas kini (ID: ${extractedId}). Kod Code.gs turut dikemas kini.`, 'success');
+        };
+
+        function setSyncBadge(mode, text) {
+            const badge = document.getElementById('sync-badge');
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-label');
+            if (!badge || !dot || !label) return;
+            label.textContent = text;
+            if (mode === 'sheets') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+            }
+        }
+
+        function updateSheetsStatusUI(connected, sheetName) {
+            const pill = document.getElementById('sheets-conn-pill');
+            if (!pill) return;
+            if (connected) {
+                pill.textContent = sheetName ? `Disambung: ${sheetName}` : 'Google Sheets Disambung';
+                pill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200';
+            } else {
+                pill.textContent = 'Belum Disambung';
+                pill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200';
+            }
+        }
+
+        function getInterpretation(mean) {
+            const m = Number(mean || 0);
+            if (m >= 4.21) {
+                return {
+                    level: 'Sangat Tinggi (Cemerlang)',
+                    tier: 'high',
+                    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                    barColor: '#10b981'
+                };
+            }
+            if (m >= 3.61) {
+                return {
+                    level: 'Tinggi (Mahir)',
+                    tier: 'high',
+                    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+                    barColor: '#0284c7'
+                };
+            }
+            if (m >= 2.81) {
+                return {
+                    level: 'Sederhana (Membangun)',
+                    tier: 'mid',
+                    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+                    barColor: '#d97706'
+                };
+            }
+            if (m >= 2.01) {
+                return {
+                    level: 'Rendah (Asas)',
+                    tier: 'low',
+                    badgeClass: 'bg-orange-50 text-orange-800 border-orange-200',
+                    barColor: '#ea580c'
+                };
+            }
+            return {
+                level: 'Sangat Rendah (Intervensi Segera)',
+                tier: 'low',
+                badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
+                barColor: '#e11d48'
+            };
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            let styleCls = 'bg-slate-900 text-white border-slate-700';
+            if (type === 'success') styleCls = 'bg-emerald-600 text-white border-emerald-500';
+            if (type === 'error') styleCls = 'bg-rose-600 text-white border-rose-500';
+            if (type === 'info') styleCls = 'bg-indigo-700 text-white border-indigo-600';
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-semibold fade-in ${styleCls}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3800);
+        }
+
+        function openConfirmModal(title, message, callback) {
+            state.confirmCallback = callback;
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = message;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        window.closeConfirmModal = function() {
+            document.getElementById('modal-confirm').classList.add('hidden');
+            state.confirmCallback = null;
+        };
+
+        window.executeConfirmCallback = function() {
+            const cb = state.confirmCallback;
+            window.closeConfirmModal();
+            if (typeof cb === 'function') cb();
+        };
+
+        function triggerFileDownload(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // =========================================================================
+        // 5. PENJANA KOD GOOGLE APPS SCRIPT & PENYEGERAKAN GOOGLE SHEETS
+        // =========================================================================
+        function getAppsScriptTemplate() {
+            const sheetId = getTargetSpreadsheetId();
+            const sheetUrl = getTargetSheetUrl();
+            return [
+                '// =========================================================================',
+                '// BACKEND GOOGLE APPS SCRIPT — SISTEM IK-LAI KPM (65 ITEM & LAPORAN)',
+                '// Sistem IK-LAI ini dibangunkan oleh Dr Muhamad Affandi Ismail',
+                '// Fail Sasaran: ' + sheetUrl,
+                '// =========================================================================',
+                'const SPREADSHEET_ID = "' + sheetId + '";',
+                'const SHEET_DATA = "Data_Jawapan_65Item";',
+                'const SHEET_REPORT = "Laporan_Intervensi_Peserta";',
+                'const ADMIN_PASS = "12345";',
+                '',
+                'function getDataHeaders() {',
+                '  const h = ["ID_Rekod", "Tarikh_Masa", "Nama_Kod", "Kategori", "Institusi", "Negeri", "Jantina", "Umur"];',
+                '  for (let k = 1; k <= 7; k++) {',
+                '    for (let i = 1; i <= 5; i++) h.push("K" + k + "." + i);',
+                '  }',
+                '  for (let a = 1; a <= 6; a++) {',
+                '    for (let i = 1; i <= 5; i++) h.push("A" + a + "." + i);',
+                '  }',
+                '  for (let k = 1; k <= 7; k++) h.push("Min_K" + k);',
+                '  for (let a = 1; a <= 6; a++) h.push("Min_A" + a);',
+                '  h.push("Min_Bhg_A", "Min_Bhg_B", "Min_Keseluruhan", "Peratus", "Tahap_Penguasaan", "JSON_Rekod");',
+                '  return h;',
+                '}',
+                '',
+                'function getReportHeaders() {',
+                '  return [',
+                '    "ID_Rekod", "Tarikh_Masa", "Nama_Kod", "Kategori", "Institusi", "Negeri",',
+                '    "Min_Keseluruhan", "Peratus", "Tahap_Penguasaan", "Min_7_Kemahiran", "Min_6_Amalan",',
+                '    "3_Kekuatan_Utama", "3_Keutamaan_Intervensi", "Pelan_Intervensi_Lengkap"',
+                '  ];',
+                '}',
+                '',
+                'function getOrCreateSheet(ss, name, headers) {',
+                '  let sheet = ss.getSheetByName(name);',
+                '  if (!sheet) {',
+                '    sheet = ss.insertSheet(name);',
+                '    sheet.appendRow(headers);',
+                '    sheet.setFrozenRows(1);',
+                '    const hdrRange = sheet.getRange(1, 1, 1, headers.length);',
+                '    hdrRange.setBackground("#1e1b4b").setFontColor("#ffffff").setFontWeight("bold");',
+                '  }',
+                '  return sheet;',
+                '}',
+                '',
+                'function jsonOut(obj) {',
+                '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
+                '}',
+                '',
+                'function recordExists(sheet, recordId) {',
+                '  const lastRow = sheet.getLastRow();',
+                '  if (lastRow <= 1 || !recordId) return false;',
+                '  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();',
+                '  for (let i = 0; i < ids.length; i++) {',
+                '    if (String(ids[i][0]) === String(recordId)) return true;',
+                '  }',
+                '  return false;',
+                '}',
+                '',
+                'function appendSingleRecord(dataSheet, reportSheet, rec) {',
+                '  if (!rec || !rec.recordId) return false;',
+                '  if (recordExists(dataSheet, rec.recordId)) return false;',
+                '  const p = rec.profile || {};',
+                '  const ans = rec.answers || {};',
+                '  const sc = rec.scores || {};',
+                '  const cs = sc.constructScores || {};',
+                '  const rpt = rec.reportSummary || {};',
+                '  const tarikh = rec.dateDisplay || new Date().toLocaleString("ms-MY", { timeZone: "Asia/Kuala_Lumpur" });',
+                '',
+                '  const dataRow = [rec.recordId, tarikh, p.name || "", p.role || "", p.org || "", p.state || "", p.gender || "", p.age || ""];',
+                '  for (let k = 1; k <= 7; k++) {',
+                '    for (let i = 1; i <= 5; i++) dataRow.push(ans["K" + k + "." + i] || "");',
+                '  }',
+                '  for (let a = 1; a <= 6; a++) {',
+                '    for (let i = 1; i <= 5; i++) dataRow.push(ans["A" + a + "." + i] || "");',
+                '  }',
+                '  for (let k = 1; k <= 7; k++) dataRow.push(cs["K" + k] || "");',
+                '  for (let a = 1; a <= 6; a++) dataRow.push(cs["A" + a] || "");',
+                '  dataRow.push(sc.partAMean || "", sc.partBMean || "", sc.overallMean || "", (sc.overallPct || 0) + "%", sc.overallLevel || "", JSON.stringify(rec));',
+                '  dataSheet.appendRow(dataRow);',
+                '',
+                '  const reportRow = [',
+                '    rec.recordId, tarikh, p.name || "", p.role || "", p.org || "", p.state || "",',
+                '    sc.overallMean || "", (sc.overallPct || 0) + "%", sc.overallLevel || "",',
+                '    sc.partAMean || "", sc.partBMean || "",',
+                '    rpt.strengthsSummary || "-", rpt.prioritiesSummary || "-", rpt.fullInterventionReport || "-"',
+                '  ];',
+                '  reportSheet.appendRow(reportRow);',
+                '  return true;',
+                '}',
+                '',
+                'function doGet(e) {',
+                '  try {',
+                '    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);',
+                '    if (e.parameter && e.parameter.ping === "1") {',
+                '      getOrCreateSheet(ss, SHEET_DATA, getDataHeaders());',
+                '      getOrCreateSheet(ss, SHEET_REPORT, getReportHeaders());',
+                '      return jsonOut({ status: "success", spreadsheetName: ss.getName(), spreadsheetId: SPREADSHEET_ID });',
+                '    }',
+                '    const pass = (e.parameter && e.parameter.pass) || "";',
+                '    if (pass !== ADMIN_PASS) return jsonOut({ status: "unauthorized", message: "Kata laluan admin tidak sah." });',
+                '',
+                '    const dataSheet = getOrCreateSheet(ss, SHEET_DATA, getDataHeaders());',
+                '    const lastRow = dataSheet.getLastRow();',
+                '    const records = [];',
+                '    if (lastRow > 1) {',
+                '      const jsonCol = getDataHeaders().length;',
+                '      const vals = dataSheet.getRange(2, jsonCol, lastRow - 1, 1).getValues();',
+                '      for (let i = 0; i < vals.length; i++) {',
+                '        if (vals[i][0]) {',
+                '          try { records.push(JSON.parse(vals[i][0])); } catch (_) {}',
+                '        }',
+                '      }',
+                '    }',
+                '    return jsonOut({ status: "success", count: records.length, spreadsheetName: ss.getName(), data: records });',
+                '  } catch (err) {',
+                '    return jsonOut({ status: "error", message: err.toString() });',
+                '  }',
+                '}',
+                '',
+                'function doPost(e) {',
+                '  const lock = LockService.getScriptLock();',
+                '  try {',
+                '    lock.waitLock(15000);',
+                '    const payload = JSON.parse(e.postData.contents);',
+                '    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);',
+                '    const dataSheet = getOrCreateSheet(ss, SHEET_DATA, getDataHeaders());',
+                '    const reportSheet = getOrCreateSheet(ss, SHEET_REPORT, getReportHeaders());',
+                '',
+                '    if (payload.action === "delete") {',
+                '      if (payload.pass !== ADMIN_PASS) return jsonOut({ status: "unauthorized" });',
+                '      deleteRowById(dataSheet, payload.recordId);',
+                '      deleteRowById(reportSheet, payload.recordId);',
+                '      return jsonOut({ status: "success", deleted: payload.recordId });',
+                '    }',
+                '',
+                '    if (payload.action === "bulkSave") {',
+                '      if (payload.pass !== ADMIN_PASS) return jsonOut({ status: "unauthorized" });',
+                '      const list = payload.records || [];',
+                '      let added = 0;',
+                '      for (let i = 0; i < list.length; i++) {',
+                '        if (appendSingleRecord(dataSheet, reportSheet, list[i])) added++;',
+                '      }',
+                '      return jsonOut({ status: "success", added: added, spreadsheetName: ss.getName() });',
+                '    }',
+                '',
+                '    const rec = payload.record || payload;',
+                '    appendSingleRecord(dataSheet, reportSheet, rec);',
+                '    return jsonOut({ status: "success", recordId: rec.recordId, spreadsheetName: ss.getName() });',
+                '  } catch (err) {',
+                '    return jsonOut({ status: "error", message: err.toString() });',
+                '  } finally {',
+                '    lock.releaseLock();',
+                '  }',
+                '}',
+                '',
+                'function deleteRowById(sheet, targetId) {',
+                '  const lastRow = sheet.getLastRow();',
+                '  if (lastRow <= 1) return;',
+                '  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();',
+                '  for (let i = ids.length - 1; i >= 0; i--) {',
+                '    if (String(ids[i][0]) === String(targetId)) sheet.deleteRow(i + 2);',
+                '  }',
+                '}'
+            ].join('\n');
+        }
+
+        async function saveRecordToGoogleSheets(record) {
+            const url = getGoogleScriptUrl();
+            if (!url) throw new Error('URL Google Apps Script belum ditetapkan.');
+
+            const res = await fetch(url, {
+                method: 'POST',
+                redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: 'save', record: record })
+            });
+            const result = await res.json();
+            if (result.status !== 'success') {
+                throw new Error(result.message || 'Gagal menyimpan ke Google Sheets.');
+            }
+            return result;
+        }
+
+        async function deleteRecordFromGoogleSheets(recordId, pass) {
+            const url = getGoogleScriptUrl();
+            if (!url) return;
+            const res = await fetch(url, {
+                method: 'POST',
+                redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: 'delete', pass: pass, recordId: recordId })
+            });
+            const result = await res.json();
+            if (result.status !== 'success') {
+                throw new Error(result.message || 'Gagal memadam rekod di Google Sheets.');
+            }
+        }
+
+        window.syncFromGoogleSheets = async function(silent) {
+            const url = getGoogleScriptUrl();
+            if (!url) {
+                if (!silent) {
+                    showToast('URL Google Sheets belum ditetapkan. Sila buka Tetapan Google Sheets.', 'info');
+                    const panel = document.getElementById('admin-sheets-panel');
+                    if (panel) panel.classList.remove('hidden');
+                    syncTargetSheetUI();
+                }
+                return false;
+            }
+
+            try {
+                const res = await fetch(`${url}?pass=${encodeURIComponent(ADMIN_PASSWORD)}`, { redirect: 'follow' });
+                const result = await res.json();
+                if (result.status !== 'success') {
+                    throw new Error(result.message || 'Akses Google Sheets ditolak.');
+                }
+
+                const fetched = (result.data || []).map(r => ({
+                    ...r,
+                    docId: r.docId || ('gs-' + r.recordId),
+                    syncedToSheets: true
+                }));
+
+                // Gabungkan data Google Sheets dengan rekod sesi yang belum disegerak
+                const byId = new Map();
+                fetched.forEach(r => byId.set(r.recordId, r));
+                state.responses.forEach(localRec => {
+                    if (localRec.recordId && !byId.has(localRec.recordId)) {
+                        byId.set(localRec.recordId, { ...localRec, syncedToSheets: false });
+                    }
+                });
+
+                const merged = Array.from(byId.values());
+                merged.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+                state.responses = merged;
+                state.sheetsReady = true;
+                setSyncBadge('sheets', 'Google Sheets Aktif');
+                updateSheetsStatusUI(true, result.spreadsheetName);
+
+                if (state.isAdmin && state.currentView === 'admin') {
+                    renderAdminDashboard();
+                }
+                if (!silent) {
+                    showToast(`Berjaya segerak ${fetched.length} rekod daripada Google Sheets.`, 'success');
+                }
+                return true;
+            } catch (err) {
+                console.error('Ralat muat turun Google Sheets:', err);
+                if (!silent) showToast('Gagal menyambung ke Google Sheets. Semak URL /exec & tetapan Anyone.', 'error');
+                updateSheetsStatusUI(false);
+                return false;
+            }
+        };
+
+        window.pushPendingToGoogleSheets = async function() {
+            const url = getGoogleScriptUrl();
+            if (!url) {
+                const panel = document.getElementById('admin-sheets-panel');
+                if (panel) panel.classList.remove('hidden');
+                syncTargetSheetUI();
+                showToast('Sila masukkan dan uji URL Web App Google Sheets terlebih dahulu.', 'info');
+                return;
+            }
+
+            const pending = state.responses.filter(r => !r.syncedToSheets);
+            if (pending.length === 0) {
+                showToast('Semua rekod pangkalan data sudah tersimpan di Google Sheets.', 'success');
+                return;
+            }
+
+            const btn = document.getElementById('btn-push-pending');
+            if (btn) btn.disabled = true;
+            showToast(`Menghantar ${pending.length} rekod tertunda ke Google Sheets...`, 'info');
+
+            try {
+                const payloadRecords = pending.map(r => ({
+                    ...r,
+                    reportSummary: r.reportSummary || buildInterventionSummaryForSheet(r)
+                }));
+                const res = await fetch(url, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'bulkSave', pass: ADMIN_PASSWORD, records: payloadRecords })
+                });
+                const result = await res.json();
+                if (result.status !== 'success') {
+                    throw new Error(result.message || 'Gagal menghantar rekod pukal.');
+                }
+
+                state.responses = state.responses.map(r => ({ ...r, syncedToSheets: true }));
+                renderAdminDashboard();
+                showToast(`Berjaya menyimpan ${pending.length} rekod ke Google Sheets!`, 'success');
+            } catch (err) {
+                console.error('Ralat hantar pukal ke Sheets:', err);
+                showToast('Gagal menghantar rekod tertunda. Pastikan Code.gs terkini telah diterbitkan.', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        };
+
+        window.toggleSheetsSetupPanel = function() {
+            const panel = document.getElementById('admin-sheets-panel');
+            if (!panel) return;
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                syncTargetSheetUI();
+                const scriptInput = document.getElementById('input-google-script-url');
+                if (scriptInput) scriptInput.value = getGoogleScriptUrl();
+            }
+        };
+
+        window.saveAndTestGoogleScriptUrl = async function() {
+            const input = document.getElementById('input-google-script-url');
+            const url = (input && input.value ? input.value : '').trim();
+            if (url.includes('docs.google.com/spreadsheets/')) {
+                showToast('Itu ialah URL Google Sheets (sudah disimpan di ruangan atas). Ruangan ini memerlukan URL Web App Apps Script yang berakhir dengan /exec.', 'error');
+                return;
+            }
+            if (!url || !url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
+                showToast('Format URL tidak sah. URL mesti bermula dengan https://script.google.com/macros/s/ dan berakhir dengan /exec.', 'error');
+                return;
+            }
+
+            showToast('Menguji sambungan ke Google Sheets...', 'info');
+            try {
+                const res = await fetch(`${url}?ping=1`, { redirect: 'follow' });
+                const result = await res.json();
+                if (result.status !== 'success') {
+                    throw new Error(result.message || 'Sambungan gagal.');
+                }
+
+                state.googleScriptUrl = url;
+                state.sheetsReady = true;
+                setSyncBadge('sheets', 'Google Sheets Aktif');
+                updateSheetsStatusUI(true, result.spreadsheetName);
+                showToast(`Berjaya disambungkan ke fail "${result.spreadsheetName}"!`, 'success');
+                await window.syncFromGoogleSheets(true);
+            } catch (err) {
+                console.error('Ralat ujian Google Sheets:', err);
+                updateSheetsStatusUI(false);
+                showToast('Gagal menyambung. Pastikan Web App ditetapkan kepada Execute as: Me & Who has access: Anyone.', 'error');
+            }
+        };
+
+        window.clearGoogleScriptUrl = function() {
+            state.googleScriptUrl = DEFAULT_GOOGLE_SCRIPT_URL;
+            const scriptInput = document.getElementById('input-google-script-url');
+            if (scriptInput) scriptInput.value = DEFAULT_GOOGLE_SCRIPT_URL;
+            state.sheetsReady = false;
+            setSyncBadge('local', 'Storan Sesi Aktif');
+            updateSheetsStatusUI(false);
+            showToast('Tetapan URL Google Sheets telah diset semula.', 'info');
+        };
+
+        window.copyAppsScriptCode = function() {
+            const box = document.getElementById('apps-script-code-box');
+            if (!box) return;
+            box.select();
+            box.setSelectionRange(0, 999999);
+            try {
+                document.execCommand('copy');
+                showToast('Kod Code.gs berjaya disalin! Tampal ke Extensions → Apps Script.', 'success');
+            } catch (err) {
+                showToast('Sila tekan Ctrl+C untuk menyalin kod yang dipilih.', 'info');
+            }
+        };
+
+        function initStorage() {
+            syncTargetSheetUI();
+            const url = getGoogleScriptUrl();
+            if (url) {
+                setSyncBadge('sheets', 'Google Sheets Aktif');
+                updateSheetsStatusUI(true);
+                window.syncFromGoogleSheets(true);
+            } else {
+                setSyncBadge('local', 'Storan Sesi Aktif');
+                updateSheetsStatusUI(false);
+            }
+        }
+
+        // =========================================================================
+        // 6. NAVIGASI PAPARAN, PENDAFTARAN & ALIRAN PENILAIAN 65 SOALAN
+        // =========================================================================
+        window.navigateView = function(viewName) {
+            state.currentView = viewName;
+            ['landing', 'assessment', 'report', 'admin'].forEach(v => {
+                const el = document.getElementById('view-' + v);
+                if (el) el.classList.toggle('hidden', v !== viewName);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // Reset sesi borang & jawapan aktif untuk peserta baharu SAHAJA
+        // Semua rekod terdahulu dalam state.responses, Panel Admin & Google Sheets kekal terpelihara
+        function resetParticipantSession(showMessage) {
+            state.profile = null;
+            state.answers = {};
+            state.currentStep = 0;
+            state.activeReport = null;
+            state.viewingFromAdmin = false;
+            state.interventionFilter = 'all';
+
+            const regForm = document.getElementById('registration-form');
+            if (regForm) regForm.reset();
+
+            ['resp-name', 'resp-role', 'resp-org', 'resp-state', 'resp-gender', 'resp-age'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
+            window.navigateView('landing');
+            setTimeout(() => {
+                const nameInput = document.getElementById('resp-name');
+                if (nameInput) nameInput.focus();
+            }, 120);
+
+            if (showMessage) {
+                showToast('Borang & jawapan telah direset untuk peserta baharu. Semua data peserta terdahulu kekal tersimpan dalam database & Panel Admin.', 'success');
+            }
+        }
+
+        window.addNewParticipant = function() {
+            const hasUnsavedProgress = state.currentView === 'assessment' && Object.keys(state.answers).length > 0;
+            if (hasUnsavedProgress) {
+                openConfirmModal(
+                    'Tambah Peserta Baharu',
+                    'Jawapan peserta semasa belum dihantar lagi. Reset borang untuk peserta baharu? (Semua rekod peserta terdahulu yang telah dihantar kekal tersimpan dalam database & Panel Admin).',
+                    function() {
+                        resetParticipantSession(true);
+                    }
+                );
+                return;
+            }
+            resetParticipantSession(true);
+        };
+
+        window.startAssessment = function(e) {
+            if (e) e.preventDefault();
+            const newProfile = {
+                name: (document.getElementById('resp-name').value || '').trim(),
+                role: (document.getElementById('resp-role').value || '').trim(),
+                org: (document.getElementById('resp-org').value || '').trim(),
+                state: (document.getElementById('resp-state').value || '').trim(),
+                gender: (document.getElementById('resp-gender').value || '').trim(),
+                age: (document.getElementById('resp-age').value || '').trim()
+            };
+
+            if (!newProfile.name || !newProfile.role || !newProfile.org || !newProfile.state || !newProfile.gender || !newProfile.age) {
+                showToast('Sila lengkapkan semua ruangan pendaftaran peserta.', 'error');
+                return;
+            }
+
+            const isDifferentUser = !state.profile ||
+                state.profile.name !== newProfile.name ||
+                state.profile.org !== newProfile.org;
+
+            if (isDifferentUser) {
+                state.answers = {};
+                state.currentStep = 0;
+            }
+
+            state.profile = newProfile;
+            state.viewingFromAdmin = false;
+
+            document.getElementById('assess-resp-name').textContent = `Peserta: ${newProfile.name}`;
+            document.getElementById('assess-resp-meta').textContent = `${newProfile.role} • ${newProfile.org} (${newProfile.state})`;
+
+            renderAssessmentStep();
+            window.navigateView('assessment');
+            showToast(`Selamat datang, ${newProfile.name}. Sila jawab kesemua 65 item soal selidik.`, 'success');
+        };
+
+        window.setAssessmentDisplayMode = function(mode) {
+            state.assessmentDisplayMode = mode;
+            const btnStep = document.getElementById('mode-btn-step');
+            const btnAll = document.getElementById('mode-btn-all');
+            if (btnStep && btnAll) {
+                if (mode === 'step') {
+                    btnStep.className = 'px-2.5 py-1 rounded-lg bg-white text-brand-900 shadow-sm transition-all';
+                    btnAll.className = 'px-2.5 py-1 rounded-lg text-indigo-100 hover:text-white transition-all';
+                } else {
+                    btnAll.className = 'px-2.5 py-1 rounded-lg bg-white text-brand-900 shadow-sm transition-all';
+                    btnStep.className = 'px-2.5 py-1 rounded-lg text-indigo-100 hover:text-white transition-all';
+                }
+            }
+            renderAssessmentStep();
+        };
+
+        function buildItemCardHtml(construct, item, likertLabels) {
+            const selected = state.answers[item.code];
+            return `
+                <div id="card-${item.code.replace('.', '-')}" class="bg-white rounded-3xl border ${selected ? 'border-brand-300' : 'border-slate-200'} shadow-sm p-5 sm:p-6 transition-all">
+                    <div class="flex items-start gap-3">
+                        <span class="shrink-0 inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-bold ${construct.part === 'A' ? 'bg-indigo-50 text-indigo-700' : 'bg-teal-50 text-teal-700'}">
+                            ${item.code}
+                        </span>
+                        <p class="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">${escapeHtml(item.text)}</p>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-5 gap-2 sm:gap-3">
+                        ${likertLabels.map(opt => {
+                            const isSel = selected === opt.val;
+                            const activeCls = isSel
+                                ? 'bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-600/25 ring-2 ring-brand-200'
+                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-brand-50 hover:border-brand-300';
+                            return `
+                                <button type="button" onclick="selectAnswer('${item.code}', ${opt.val})"
+                                    class="likert-btn flex flex-col items-center justify-center py-3 px-1.5 sm:px-2 rounded-2xl border ${activeCls} focus:outline-none">
+                                    <span class="text-base sm:text-lg font-extrabold leading-none">${opt.val}</span>
+                                    <span class="text-[10px] sm:text-[11px] mt-1.5 font-medium text-center leading-tight ${isSel ? 'text-indigo-100' : 'text-slate-500'}">
+                                        <span class="hidden sm:inline">${opt.full}</span>
+                                        <span class="sm:hidden">${opt.short}</span>
+                                    </span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAssessmentStep() {
+            const construct = INSTRUMENT[state.currentStep];
+            const totalAnswered = Object.keys(state.answers).length;
+            const pct = Math.round((totalAnswered / 65) * 100);
+            const isAllMode = state.assessmentDisplayMode === 'all';
+
+            const badge = document.getElementById('assess-section-badge');
+            if (isAllMode) {
+                badge.textContent = 'PAPARAN PENUH (BAHAGIAN A & B)';
+                badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-100 text-brand-800';
+                document.getElementById('assess-construct-title').textContent = 'Kesemua 13 Konstruk (65 Item Soal Selidik IK-LAI)';
+            } else {
+                badge.textContent = construct.partLabel.toUpperCase();
+                badge.className = construct.part === 'A'
+                    ? 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800'
+                    : 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800';
+                document.getElementById('assess-construct-title').textContent = `${construct.title} (${construct.enTitle})`;
+            }
+
+            document.getElementById('assess-answered-count').textContent = totalAnswered;
+            document.getElementById('assess-percent').textContent = pct;
+            document.getElementById('assess-progress-bar').style.width = `${pct}%`;
+            document.getElementById('step-indicator-num').textContent = state.currentStep + 1;
+
+            // Render pil lompatan konstruk
+            const pillsContainer = document.getElementById('construct-pills');
+            pillsContainer.innerHTML = INSTRUMENT.map((c, idx) => {
+                const doneCount = c.items.filter(it => state.answers[it.code] !== undefined).length;
+                const isComplete = doneCount === c.items.length;
+                const isActive = !isAllMode && idx === state.currentStep;
+
+                let cls = 'px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition-all flex items-center gap-1.5 ';
+                if (isActive) {
+                    cls += 'bg-brand-600 text-white border-brand-600 shadow-sm';
+                } else if (isComplete) {
+                    cls += 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+                } else {
+                    cls += 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+                }
+
+                const checkIcon = isComplete
+                    ? `<svg class="w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-emerald-600'}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+                    : `<span class="text-[10px] opacity-70">${doneCount}/5</span>`;
+
+                return `<button type="button" onclick="jumpToStep(${idx})" class="${cls}">${c.id}${checkIcon}</button>`;
+            }).join('');
+
+            const likertLabels = [
+                { val: 1, short: 'STS', full: 'Sangat Tidak Setuju' },
+                { val: 2, short: 'TS', full: 'Tidak Setuju' },
+                { val: 3, short: 'N', full: 'Neutral / Kurang' },
+                { val: 4, short: 'S', full: 'Setuju' },
+                { val: 5, short: 'SS', full: 'Sangat Setuju' }
+            ];
+
+            const itemsContainer = document.getElementById('assessment-items-container');
+            if (isAllMode) {
+                itemsContainer.innerHTML = INSTRUMENT.map((c) => `
+                    <div id="section-construct-${c.id}" class="space-y-3 pt-2">
+                        <div class="flex items-center justify-between px-4 py-2.5 rounded-2xl ${c.part === 'A' ? 'bg-indigo-50 border border-indigo-200/70' : 'bg-teal-50 border border-teal-200/70'}">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider ${c.part === 'A' ? 'text-indigo-600' : 'text-teal-600'}">${c.partLabel}</div>
+                                <h3 class="text-sm sm:text-base font-bold text-slate-900">${c.title} (${c.enTitle})</h3>
+                            </div>
+                            <span class="text-xs font-bold ${c.part === 'A' ? 'text-indigo-700' : 'text-teal-700'}">${c.items.filter(it => state.answers[it.code] !== undefined).length}/5</span>
+                        </div>
+                        ${c.items.map(item => buildItemCardHtml(c, item, likertLabels)).join('')}
+                    </div>
+                `).join('');
+            } else {
+                itemsContainer.innerHTML = construct.items.map(item => buildItemCardHtml(construct, item, likertLabels)).join('');
+            }
+
+            const prevBtn = document.getElementById('btn-prev-step');
+            const nextBtn = document.getElementById('btn-next-step');
+            const submitBtn = document.getElementById('btn-submit-assessment');
+            const stepWrap = document.getElementById('step-indicator-wrap');
+
+            if (isAllMode) {
+                prevBtn.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+                stepWrap.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+            } else {
+                prevBtn.classList.remove('hidden');
+                stepWrap.classList.remove('hidden');
+                prevBtn.disabled = state.currentStep === 0;
+                const isLast = state.currentStep === INSTRUMENT.length - 1;
+                nextBtn.classList.toggle('hidden', isLast);
+                submitBtn.classList.toggle('hidden', !(isLast || totalAnswered === 65));
+            }
+        }
+
+        window.selectAnswer = function(code, val) {
+            state.answers[code] = val;
+            renderAssessmentStep();
+        };
+
+        window.jumpToStep = function(idx) {
+            if (state.assessmentDisplayMode === 'all') {
+                const target = document.getElementById(`section-construct-${INSTRUMENT[idx].id}`);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+            state.currentStep = idx;
+            renderAssessmentStep();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.changeStep = function(delta) {
+            const next = state.currentStep + delta;
+            if (next < 0 || next >= INSTRUMENT.length) return;
+            state.currentStep = next;
+            renderAssessmentStep();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.simulateAnswers = function() {
+            INSTRUMENT.forEach(c => {
+                const base = Math.floor(Math.random() * 3) + 2;
+                c.items.forEach(it => {
+                    const offset = Math.floor(Math.random() * 2);
+                    state.answers[it.code] = Math.min(5, Math.max(1, base + offset));
+                });
+            });
+            renderAssessmentStep();
+            showToast('Kesemua 65 item telah diisi secara simulasi untuk pengujian.', 'info');
+        };
+
+        // =========================================================================
+        // 7. PENGIRAAN SKOR, PENJANAAN LAPORAN & SIMPANAN KE DATABASE / SHEETS
+        // =========================================================================
+        function computeScores(answers) {
+            const constructScores = {};
+            let sumA = 0, countA = 0, sumB = 0, countB = 0;
+
+            INSTRUMENT.forEach(c => {
+                let s = 0;
+                c.items.forEach(it => {
+                    s += Number(answers[it.code] || 0);
+                });
+                const mean = Number((s / c.items.length).toFixed(2));
+                constructScores[c.id] = mean;
+                if (c.part === 'A') {
+                    sumA += s;
+                    countA += c.items.length;
+                } else {
+                    sumB += s;
+                    countB += c.items.length;
+                }
+            });
+
+            const partAMean = Number((sumA / countA).toFixed(2));
+            const partBMean = Number((sumB / countB).toFixed(2));
+            const overallMean = Number(((sumA + sumB) / (countA + countB)).toFixed(2));
+            const overallPct = Math.round((overallMean / 5) * 100);
+            const overallLevel = getInterpretation(overallMean).level;
+
+            return {
+                constructScores,
+                partAMean,
+                partBMean,
+                overallMean,
+                overallPct,
+                overallLevel
+            };
+        }
+
+        function buildInterventionSummaryForSheet(record) {
+            const cs = (record.scores && record.scores.constructScores) || {};
+            const sorted = INSTRUMENT.map(c => ({
+                id: c.id,
+                title: c.title,
+                mean: Number(cs[c.id] || 0)
+            })).sort((a, b) => b.mean - a.mean);
+
+            const strengths = sorted.slice(0, 3).map(x => `${x.title} (${x.mean.toFixed(2)})`).join('; ');
+            const priorities = sorted.slice(-3).reverse().map(x => `${x.title} (${x.mean.toFixed(2)})`).join('; ');
+
+            const fullLines = INSTRUMENT.map(c => {
+                const m = Number(cs[c.id] || 0);
+                const interp = getInterpretation(m);
+                const actions = (INTERVENTIONS[c.id] && INTERVENTIONS[c.id][interp.tier]) || [];
+                return `${c.title} [Min: ${m.toFixed(2)} - ${interp.level}]: ${actions.join(' | ')}`;
+            });
+
+            return {
+                strengthsSummary: strengths,
+                prioritiesSummary: priorities,
+                fullInterventionReport: fullLines.join('\n')
+            };
+        }
+
+        window.submitAssessment = async function() {
+            for (let idx = 0; idx < INSTRUMENT.length; idx++) {
+                const c = INSTRUMENT[idx];
+                const missing = c.items.find(it => state.answers[it.code] === undefined);
+                if (missing) {
+                    if (state.assessmentDisplayMode === 'step') {
+                        state.currentStep = idx;
+                        renderAssessmentStep();
+                    }
+                    const card = document.getElementById('card-' + missing.code.replace('.', '-'));
+                    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    showToast(`Sila jawab item ${missing.code} (${c.title}) terlebih dahulu.`, 'error');
+                    return;
+                }
+            }
+
+            const submitBtn = document.getElementById('btn-submit-assessment');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Memproses &amp; Menyimpan...';
+
+            const now = new Date();
+            const recordId = 'IKLAI-' + now.getTime().toString().slice(-7);
+            const scores = computeScores(state.answers);
+
+            const record = {
+                recordId: recordId,
+                timestamp: now.getTime(),
+                dateDisplay: now.toLocaleString('ms-MY', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                }),
+                profile: { ...state.profile },
+                answers: { ...state.answers },
+                scores: scores
+            };
+            record.reportSummary = buildInterventionSummaryForSheet(record);
+
+            let savedToSheets = false;
+            try {
+                if (getGoogleScriptUrl()) {
+                    await saveRecordToGoogleSheets(record);
+                    record.docId = 'gs-' + record.recordId;
+                    record.syncedToSheets = true;
+                    savedToSheets = true;
+                } else {
+                    record.docId = 'local-' + record.recordId;
+                    record.syncedToSheets = false;
+                }
+            } catch (err) {
+                console.error('Ralat menghantar ke Google Sheets:', err);
+                record.docId = 'local-' + record.recordId;
+                record.syncedToSheets = false;
+            }
+
+            state.responses.unshift(record);
+
+            if (savedToSheets) {
+                showToast('Jawapan 65 item & laporan intervensi berjaya disimpan ke Google Sheets!', 'success');
+            } else if (getGoogleScriptUrl()) {
+                showToast('Laporan dijana & disimpan dalam pangkalan data sesi (gagal capai Google Sheets buat masa ini).', 'error');
+            } else {
+                showToast('Laporan dijana & disimpan dalam pangkalan data Panel Admin. Sambungkan Google Sheets di Mod Admin untuk simpanan awan.', 'info');
+            }
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Hantar &amp; Jana Laporan`;
+
+            state.activeReport = record;
+            state.viewingFromAdmin = false;
+            renderReportView(record);
+            window.navigateView('report');
+        };
+
+        // =========================================================================
+        // 8. PAPARAN LAPORAN, GRAF RADAR & MUAT TURUN WORD / HTML
+        // =========================================================================
+        function renderReportView(record) {
+            if (!record) return;
+            const p = record.profile || {};
+            const s = record.scores || {};
+            const cs = s.constructScores || {};
+            const overallInterp = getInterpretation(s.overallMean);
+            const partAInterp = getInterpretation(s.partAMean);
+            const partBInterp = getInterpretation(s.partBMean);
+
+            document.getElementById('btn-report-back-text').textContent = state.viewingFromAdmin ? 'Kembali ke Panel Admin' : 'Penilaian Baharu';
+            document.getElementById('rep-name').textContent = p.name || 'Responden';
+            document.getElementById('rep-meta').innerHTML = `
+                <div><strong>Kategori:</strong> ${escapeHtml(p.role || '-')} &bull; <strong>Institusi:</strong> ${escapeHtml(p.org || '-')} (${escapeHtml(p.state || '-')})</div>
+                <div><strong>Demografi:</strong> ${escapeHtml(p.gender || '-')} &bull; ${escapeHtml(p.age || '-')} &bull; <strong>ID Rekod:</strong> <span class="font-mono">${escapeHtml(record.recordId || '-')}</span> &bull; <strong>Tarikh:</strong> ${escapeHtml(record.dateDisplay || '-')}</div>
+            `;
+
+            document.getElementById('rep-overall-mean').textContent = (s.overallMean || 0).toFixed(2);
+            document.getElementById('rep-overall-pct').textContent = s.overallPct || 0;
+            const overallBadge = document.getElementById('rep-overall-badge');
+            overallBadge.textContent = overallInterp.level;
+            overallBadge.className = `mt-1 inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold border ${overallInterp.badgeClass}`;
+
+            document.getElementById('rep-partA-mean').textContent = (s.partAMean || 0).toFixed(2);
+            document.getElementById('rep-partA-level').textContent = partAInterp.level;
+            document.getElementById('rep-partB-mean').textContent = (s.partBMean || 0).toFixed(2);
+            document.getElementById('rep-partB-level').textContent = partBInterp.level;
+
+            const ranked = INSTRUMENT.map(c => ({
+                ...c,
+                mean: Number(cs[c.id] || 0)
+            })).sort((a, b) => b.mean - a.mean);
+
+            document.getElementById('rep-top-strengths').innerHTML = ranked.slice(0, 3)
+                .map(c => `<li>&bull; ${escapeHtml(c.shortTitle)} (<strong>${c.mean.toFixed(2)}</strong>)</li>`).join('');
+            document.getElementById('rep-top-priorities').innerHTML = ranked.slice(-3).reverse()
+                .map(c => `<li>&bull; ${escapeHtml(c.shortTitle)} (<strong>${c.mean.toFixed(2)}</strong>)</li>`).join('');
+
+            document.getElementById('rep-constructs-table').innerHTML = INSTRUMENT.map(c => {
+                const m = Number(cs[c.id] || 0);
+                const pct = Math.round((m / 5) * 100);
+                const interp = getInterpretation(m);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 pr-3 font-mono font-bold text-slate-800">${c.id}</td>
+                        <td class="py-3 px-3">
+                            <div class="font-bold text-slate-900">${escapeHtml(c.shortTitle)}</div>
+                            <div class="text-[11px] text-slate-500">${escapeHtml(c.enTitle)}</div>
+                        </td>
+                        <td class="py-3 px-3 text-xs font-semibold ${c.part === 'A' ? 'text-indigo-700' : 'text-teal-700'}">
+                            ${c.part === 'A' ? 'Kemahiran Teras' : 'Amalan Utama'}
+                        </td>
+                        <td class="py-3 px-3 text-center font-extrabold text-slate-900">${m.toFixed(2)}</td>
+                        <td class="py-3 px-3 text-center text-slate-600 font-semibold">${pct}%</td>
+                        <td class="py-3 pl-3 text-right">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${interp.badgeClass}">
+                                ${interp.level}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            renderInterventionsList();
+            renderRadarCharts(cs);
+        }
+
+        window.setInterventionFilter = function(mode) {
+            state.interventionFilter = mode;
+            const btnAll = document.getElementById('int-filter-all');
+            const btnPri = document.getElementById('int-filter-priority');
+            if (mode === 'all') {
+                btnAll.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition-all';
+                btnPri.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            } else {
+                btnPri.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition-all';
+                btnAll.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            }
+            renderInterventionsList();
+        };
+
+        function renderInterventionsList() {
+            const rec = state.activeReport;
+            if (!rec) return;
+            const cs = (rec.scores && rec.scores.constructScores) || {};
+            const container = document.getElementById('rep-interventions-list');
+
+            let list = INSTRUMENT.map(c => ({ ...c, mean: Number(cs[c.id] || 0) }));
+            if (state.interventionFilter === 'priority') {
+                list = list.filter(c => c.mean < 3.60);
+            }
+            list.sort((a, b) => a.mean - b.mean);
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center text-sm text-emerald-900 font-semibold">
+                        Tahniah! Semua 13 konstruk anda mencapai skor tinggi (&ge; 3.60). Tukar penapis kepada "Semua (13)" untuk melihat cadangan pengayaan &amp; kepimpinan AI.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = list.map(c => {
+                const interp = getInterpretation(c.mean);
+                const actions = (INTERVENTIONS[c.id] && INTERVENTIONS[c.id][interp.tier]) || [];
+                const tierLabel = interp.tier === 'low'
+                    ? 'Fokus Intervensi Segera'
+                    : (interp.tier === 'mid' ? 'Fokus Pengukuhan' : 'Fokus Pengayaan & Kepimpinan');
+
+                return `
+                    <div class="rounded-2xl border border-slate-200 p-4 sm:p-5 bg-slate-50/50">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider ${c.part === 'A' ? 'text-indigo-600' : 'text-teal-600'}">${tierLabel}</span>
+                                <h4 class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(c.title)} (${escapeHtml(c.enTitle)})</h4>
+                            </div>
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${interp.badgeClass}">
+                                Min ${c.mean.toFixed(2)} &bull; ${interp.level}
+                            </span>
+                        </div>
+                        <ul class="mt-3 space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            ${actions.map(act => `
+                                <li class="flex items-start gap-2">
+                                    <span class="mt-1 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span>
+                                    <span>${escapeHtml(act)}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderRadarCharts(cs) {
+            if (typeof Chart === 'undefined') return;
+            try {
+                const skills = INSTRUMENT.filter(c => c.part === 'A');
+                const practices = INSTRUMENT.filter(c => c.part === 'B');
+
+                if (state.charts.radarSkills) state.charts.radarSkills.destroy();
+                if (state.charts.radarPractices) state.charts.radarPractices.destroy();
+
+                const commonOptions = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 5,
+                            ticks: { stepSize: 1, backdropColor: 'transparent', font: { size: 10 } },
+                            pointLabels: { font: { size: 11, weight: '600' }, color: '#334155' },
+                            grid: { color: '#e2e8f0' },
+                            angleLines: { color: '#e2e8f0' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                };
+
+                const ctxSkills = document.getElementById('chart-radar-skills').getContext('2d');
+                state.charts.radarSkills = new Chart(ctxSkills, {
+                    type: 'radar',
+                    data: {
+                        labels: skills.map(c => c.id + ': ' + c.shortTitle),
+                        datasets: [{
+                            label: 'Skor Min Kemahiran',
+                            data: skills.map(c => Number(cs[c.id] || 0)),
+                            backgroundColor: 'rgba(79, 70, 229, 0.22)',
+                            borderColor: '#4f46e5',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#4f46e5',
+                            pointRadius: 4
+                        }]
+                    },
+                    options: commonOptions
+                });
+
+                const ctxPrac = document.getElementById('chart-radar-practices').getContext('2d');
+                state.charts.radarPractices = new Chart(ctxPrac, {
+                    type: 'radar',
+                    data: {
+                        labels: practices.map(c => c.id + ': ' + c.shortTitle),
+                        datasets: [{
+                            label: 'Skor Min Amalan',
+                            data: practices.map(c => Number(cs[c.id] || 0)),
+                            backgroundColor: 'rgba(13, 148, 136, 0.22)',
+                            borderColor: '#0d9488',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#0d9488',
+                            pointRadius: 4
+                        }]
+                    },
+                    options: commonOptions
+                });
+            } catch (err) {
+                console.warn('Graf radar tidak dapat dipaparkan:', err);
+            }
+        }
+
+        window.handleReportBack = function() {
+            if (state.viewingFromAdmin && state.isAdmin) {
+                state.viewingFromAdmin = false;
+                renderAdminDashboard();
+                window.navigateView('admin');
+                return;
+            }
+            resetParticipantSession(true);
+        };
+
+        function buildStandaloneReportHtml(record) {
+            const p = record.profile || {};
+            const s = record.scores || {};
+            const cs = s.constructScores || {};
+            const overallInterp = getInterpretation(s.overallMean);
+            const sorted = INSTRUMENT.map(c => ({ ...c, mean: Number(cs[c.id] || 0) })).sort((a, b) => a.mean - b.mean);
+
+            const rowsHtml = INSTRUMENT.map(c => {
+                const m = Number(cs[c.id] || 0);
+                const interp = getInterpretation(m);
+                return `<tr>
+                    <td style="padding:8px;border:1px solid #cbd5e1;font-weight:bold;">${c.id}</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;">${escapeHtml(c.shortTitle)} (${escapeHtml(c.enTitle)})</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;">${c.part === 'A' ? 'Kemahiran Teras' : 'Amalan Utama'}</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;font-weight:bold;">${m.toFixed(2)}</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${Math.round((m / 5) * 100)}%</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;">${escapeHtml(interp.level)}</td>
+                </tr>`;
+            }).join('');
+
+            const interventionsHtml = sorted.map(c => {
+                const interp = getInterpretation(c.mean);
+                const acts = (INTERVENTIONS[c.id] && INTERVENTIONS[c.id][interp.tier]) || [];
+                return `<div style="margin-bottom:14px;padding:12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
+                    <div style="font-weight:bold;color:#1e1b4b;margin-bottom:6px;">${escapeHtml(c.title)} &mdash; Min ${c.mean.toFixed(2)} (${escapeHtml(interp.level)})</div>
+                    <ul style="margin:0;padding-left:20px;line-height:1.6;">
+                        ${acts.map(a => `<li>${escapeHtml(a)}</li>`).join('')}
+                    </ul>
+                </div>`;
+            }).join('');
+
+            return `<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<title>Laporan IK-LAI KPM - ${escapeHtml(p.name || 'Responden')}</title>
+<style>
+body { font-family: Calibri, Arial, sans-serif; color: #0f172a; max-width: 900px; margin: 24px auto; padding: 0 20px; line-height: 1.5; }
+h1, h2, h3 { color: #1e1b4b; }
+table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+th { background: #1e1b4b; color: #ffffff; padding: 8px; border: 1px solid #1e1b4b; text-align: left; }
+.summary-box { background: #eef2ff; border: 1px solid #c7d2fe; padding: 14px; border-radius: 8px; margin: 14px 0; }
+.footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid #cbd5e1; font-size: 12px; color: #475569; text-align: center; }
+</style>
+</head>
+<body>
+<h1>LAPORAN PROFIL &amp; PELAN INTERVENSI LITERASI AI (IK-LAI KPM)</h1>
+<p><strong>ID Rekod:</strong> ${escapeHtml(record.recordId || '-')} &bull; <strong>Tarikh:</strong> ${escapeHtml(record.dateDisplay || '-')}</p>
+<div class="summary-box">
+    <p style="margin:4px 0;"><strong>Nama / Kod Responden:</strong> ${escapeHtml(p.name || '-')}</p>
+    <p style="margin:4px 0;"><strong>Kategori:</strong> ${escapeHtml(p.role || '-')} &bull; <strong>Institusi:</strong> ${escapeHtml(p.org || '-')} (${escapeHtml(p.state || '-')})</p>
+    <p style="margin:4px 0;"><strong>Demografi:</strong> ${escapeHtml(p.gender || '-')} &bull; ${escapeHtml(p.age || '-')}</p>
+    <p style="margin:8px 0 0 0;font-size:15px;"><strong>Skor Min Keseluruhan:</strong> ${(s.overallMean || 0).toFixed(2)} / 5.00 (${s.overallPct || 0}%) &mdash; <strong>${escapeHtml(overallInterp.level)}</strong></p>
+    <p style="margin:4px 0;"><strong>Min Bahagian A (7 Kemahiran):</strong> ${(s.partAMean || 0).toFixed(2)} &bull; <strong>Min Bahagian B (6 Amalan):</strong> ${(s.partBMean || 0).toFixed(2)}</p>
+</div>
+<h2>1. Jadual Skor 13 Konstruk Literasi AI</h2>
+<table>
+    <thead><tr><th>Kod</th><th>Konstruk</th><th>Bahagian</th><th>Min</th><th>%</th><th>Tahap</th></tr></thead>
+    <tbody>${rowsHtml}</tbody>
+</table>
+<h2>2. Pelan Intervensi &amp; Cadangan Tindakan Tersuai</h2>
+${interventionsHtml}
+<div class="footer">
+    Sistem IK-LAI ini dibangunkan oleh <strong>Dr Muhamad Affandi Ismail</strong>
+</div>
+</body>
+</html>`;
+        }
+
+        window.downloadReportWord = function() {
+            if (!state.activeReport) {
+                showToast('Tiada laporan aktif untuk dimuat turun.', 'error');
+                return;
+            }
+            const html = buildStandaloneReportHtml(state.activeReport);
+            const safeName = (state.activeReport.profile && state.activeReport.profile.name ? state.activeReport.profile.name : 'Responden').replace(/[^a-zA-Z0-9_-]/g, '_');
+            triggerFileDownload('\ufeff' + html, `Laporan_IKLAI_${safeName}.doc`, 'application/msword;charset=utf-8');
+            showToast('Laporan Word (.doc) sedang dimuat turun.', 'success');
+        };
+
+        window.downloadReportHtml = function() {
+            if (!state.activeReport) {
+                showToast('Tiada laporan aktif untuk dimuat turun.', 'error');
+                return;
+            }
+            const html = buildStandaloneReportHtml(state.activeReport);
+            const safeName = (state.activeReport.profile && state.activeReport.profile.name ? state.activeReport.profile.name : 'Responden').replace(/[^a-zA-Z0-9_-]/g, '_');
+            triggerFileDownload(html, `Laporan_IKLAI_${safeName}.html`, 'text/html;charset=utf-8');
+            showToast('Laporan HTML sedang dimuat turun.', 'success');
+        };
+
+        // =========================================================================
+        // 9. MOD ADMIN, PANGKALAN DATA 65 ITEM & EKSPORT KAJIAN (CSV / JSON)
+        // =========================================================================
+        window.handleAdminButtonClick = function() {
+            if (state.isAdmin) {
+                renderAdminDashboard();
+                window.navigateView('admin');
+                return;
+            }
+            const errEl = document.getElementById('admin-login-error');
+            const inputEl = document.getElementById('admin-pass-input');
+            if (errEl) errEl.classList.add('hidden');
+            if (inputEl) inputEl.value = '';
+            document.getElementById('modal-admin-login').classList.remove('hidden');
+            setTimeout(() => {
+                if (inputEl) inputEl.focus();
+            }, 80);
+        };
+
+        window.closeAdminModal = function() {
+            document.getElementById('modal-admin-login').classList.add('hidden');
+        };
+
+        window.submitAdminLogin = function(e) {
+            if (e) e.preventDefault();
+            const inputEl = document.getElementById('admin-pass-input');
+            const val = (inputEl ? inputEl.value : '').trim();
+            if (val === ADMIN_PASSWORD) {
+                state.isAdmin = true;
+                document.getElementById('btn-nav-admin-text').textContent = 'Panel Admin';
+                window.closeAdminModal();
+                try {
+                    renderAdminDashboard();
+                } catch (err) {
+                    console.error('Ralat memaparkan papan pemuka admin:', err);
+                }
+                window.navigateView('admin');
+                showToast('Log masuk Mod Admin berjaya.', 'success');
+                if (getGoogleScriptUrl()) {
+                    window.syncFromGoogleSheets(true);
+                }
+            } else {
+                document.getElementById('admin-login-error').classList.remove('hidden');
+            }
+        };
+
+        window.logoutAdmin = function() {
+            state.isAdmin = false;
+            document.getElementById('btn-nav-admin-text').textContent = 'Mod Admin';
+            window.navigateView('landing');
+            showToast('Anda telah log keluar daripada Mod Admin.', 'info');
+        };
+
+        function renderAdminDashboard() {
+            const data = state.responses || [];
+            const n = data.length;
+
+            // Kemas kini lencana rekod tertunda Google Sheets
+            const pendingCount = data.filter(r => !r.syncedToSheets).length;
+            const pendingBtn = document.getElementById('btn-push-pending');
+            const pendingBadge = document.getElementById('pending-count-badge');
+            if (pendingBtn && pendingBadge) {
+                pendingBadge.textContent = pendingCount;
+                pendingBtn.classList.toggle('hidden', pendingCount === 0);
+            }
+
+            syncTargetSheetUI();
+            const scriptInput = document.getElementById('input-google-script-url');
+            if (scriptInput) scriptInput.value = getGoogleScriptUrl();
+
+            document.getElementById('adm-total-n').textContent = n;
+
+            if (n === 0) {
+                document.getElementById('adm-mean-all').textContent = '0.00';
+                document.getElementById('adm-level-all').textContent = 'Tiada data lagi';
+                document.getElementById('adm-mean-a').textContent = '0.00';
+                document.getElementById('adm-mean-b').textContent = '0.00';
+            } else {
+                const meanAll = data.reduce((acc, r) => acc + Number((r.scores && r.scores.overallMean) || 0), 0) / n;
+                const meanA = data.reduce((acc, r) => acc + Number((r.scores && r.scores.partAMean) || 0), 0) / n;
+                const meanB = data.reduce((acc, r) => acc + Number((r.scores && r.scores.partBMean) || 0), 0) / n;
+
+                document.getElementById('adm-mean-all').textContent = meanAll.toFixed(2);
+                document.getElementById('adm-level-all').textContent = getInterpretation(meanAll).level;
+                document.getElementById('adm-mean-a').textContent = meanA.toFixed(2);
+                document.getElementById('adm-mean-b').textContent = meanB.toFixed(2);
+            }
+
+            renderAdminCharts(data);
+            window.renderAdminTable();
+        }
+
+        function renderAdminCharts(data) {
+            if (typeof Chart === 'undefined') return;
+            try {
+                const n = data.length;
+
+                const constructMeans = INSTRUMENT.map(c => {
+                    if (n === 0) return 0;
+                    const total = data.reduce((acc, r) => acc + Number((r.scores && r.scores.constructScores && r.scores.constructScores[c.id]) || 0), 0);
+                    return Number((total / n).toFixed(2));
+                });
+
+                if (state.charts.adminConstructs) state.charts.adminConstructs.destroy();
+                const ctxBar = document.getElementById('chart-admin-constructs').getContext('2d');
+                state.charts.adminConstructs = new Chart(ctxBar, {
+                    type: 'bar',
+                    data: {
+                        labels: INSTRUMENT.map(c => c.id),
+                        datasets: [{
+                            label: 'Min Populasi',
+                            data: constructMeans,
+                            backgroundColor: INSTRUMENT.map(c => c.part === 'A' ? 'rgba(79, 70, 229, 0.82)' : 'rgba(13, 148, 136, 0.82)'),
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { min: 0, max: 5, ticks: { stepSize: 1 } }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+
+                const levelCounts = [0, 0, 0, 0, 0];
+                data.forEach(r => {
+                    const m = Number((r.scores && r.scores.overallMean) || 0);
+                    if (m >= 4.21) levelCounts[0]++;
+                    else if (m >= 3.61) levelCounts[1]++;
+                    else if (m >= 2.81) levelCounts[2]++;
+                    else if (m >= 2.01) levelCounts[3]++;
+                    else levelCounts[4]++;
+                });
+
+                if (state.charts.adminLevels) state.charts.adminLevels.destroy();
+                const ctxPie = document.getElementById('chart-admin-levels').getContext('2d');
+                state.charts.adminLevels = new Chart(ctxPie, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Sangat Tinggi', 'Tinggi', 'Sederhana', 'Rendah', 'Sangat Rendah'],
+                        datasets: [{
+                            data: levelCounts,
+                            backgroundColor: ['#10b981', '#0284c7', '#f59e0b', '#f97316', '#e11d48'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.warn('Graf admin tidak dapat dipaparkan:', err);
+            }
+        }
+
+        window.setAdminTableMode = function(mode) {
+            state.adminTableMode = mode;
+            const btnSum = document.getElementById('adm-view-summary');
+            const btnDb = document.getElementById('adm-view-database');
+            const sumWrap = document.getElementById('admin-summary-table-wrap');
+            const dbWrap = document.getElementById('admin-database-table-wrap');
+
+            if (mode === 'summary') {
+                btnSum.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition-all';
+                btnDb.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+                sumWrap.classList.remove('hidden');
+                dbWrap.classList.add('hidden');
+            } else {
+                btnDb.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition-all';
+                btnSum.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+                dbWrap.classList.remove('hidden');
+                sumWrap.classList.add('hidden');
+            }
+            window.renderAdminTable();
+        };
+
+        window.renderAdminTable = function() {
+            const searchEl = document.getElementById('admin-search');
+            const roleEl = document.getElementById('admin-filter-role');
+            const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+            const roleFilter = roleEl ? roleEl.value : 'ALL';
+
+            const filtered = (state.responses || []).filter(r => {
+                const p = r.profile || {};
+                const matchRole = roleFilter === 'ALL' || p.role === roleFilter;
+                const hay = `${p.name || ''} ${p.org || ''} ${p.state || ''} ${r.recordId || ''}`.toLowerCase();
+                const matchQ = !q || hay.includes(q);
+                return matchRole && matchQ;
+            });
+
+            const emptyEl = document.getElementById('admin-empty-state');
+            const tbodySum = document.getElementById('admin-table-body');
+            const theadDb = document.getElementById('admin-db-thead');
+            const tbodyDb = document.getElementById('admin-db-tbody');
+
+            if (filtered.length === 0) {
+                if (tbodySum) tbodySum.innerHTML = '';
+                if (tbodyDb) tbodyDb.innerHTML = '';
+                if (emptyEl) emptyEl.classList.remove('hidden');
+                return;
+            }
+            if (emptyEl) emptyEl.classList.add('hidden');
+
+            // 1. Render Jadual Ringkasan Rekod
+            if (tbodySum) {
+                tbodySum.innerHTML = filtered.map(r => {
+                    const p = r.profile || {};
+                    const s = r.scores || {};
+                    const interp = getInterpretation(s.overallMean);
+                    const syncTag = r.syncedToSheets
+                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">Sheets OK</span>'
+                        : '<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold border border-amber-200">Tertunda</span>';
+
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 pr-3">
+                                <div class="font-mono text-[11px] font-bold text-slate-800">${escapeHtml(r.recordId || '-')}</div>
+                                <div class="text-[11px] text-slate-500">${escapeHtml(r.dateDisplay || '-')}</div>
+                                <div class="mt-1">${syncTag}</div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <div class="font-bold text-slate-900">${escapeHtml(p.name || '-')}</div>
+                                <div class="text-[11px] text-slate-500">${escapeHtml(p.gender || '-')} &bull; ${escapeHtml(p.age || '-')}</div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <div class="font-semibold text-slate-800">${escapeHtml(p.role || '-')}</div>
+                                <div class="text-[11px] text-slate-500">${escapeHtml(p.org || '-')} (${escapeHtml(p.state || '-')})</div>
+                            </td>
+                            <td class="py-3 px-3 text-center font-bold text-indigo-700">${Number(s.partAMean || 0).toFixed(2)}</td>
+                            <td class="py-3 px-3 text-center font-bold text-teal-700">${Number(s.partBMean || 0).toFixed(2)}</td>
+                            <td class="py-3 px-3 text-center">
+                                <div class="font-extrabold text-slate-900">${Number(s.overallMean || 0).toFixed(2)}</div>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${interp.badgeClass}">${interp.level}</span>
+                            </td>
+                            <td class="py-3 pl-3 text-right whitespace-nowrap space-x-1">
+                                <button type="button" onclick="viewAdminReport('${escapeHtml(r.recordId)}')" class="px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition-colors">Laporan</button>
+                                <button type="button" onclick="openDatabaseModal('${escapeHtml(r.recordId)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">65 Jawapan</button>
+                                <button type="button" onclick="confirmDeleteRecord('${escapeHtml(r.recordId)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors">Padam</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // 2. Render Jadual Database Penuh (65 Item + Skor Konstruk)
+            if (theadDb && tbodyDb) {
+                const allCodes = [];
+                INSTRUMENT.forEach(c => c.items.forEach(it => allCodes.push(it.code)));
+
+                theadDb.innerHTML = `
+                    <tr>
+                        <th class="px-3 py-2.5">ID</th>
+                        <th class="px-3 py-2.5">Tarikh</th>
+                        <th class="px-3 py-2.5">Nama</th>
+                        <th class="px-3 py-2.5">Kategori</th>
+                        <th class="px-3 py-2.5">Institusi</th>
+                        <th class="px-3 py-2.5">Negeri</th>
+                        <th class="px-3 py-2.5">Jantina</th>
+                        <th class="px-3 py-2.5">Umur</th>
+                        ${allCodes.map(code => `<th class="px-2 py-2.5 text-center">${code}</th>`).join('')}
+                        ${INSTRUMENT.map(c => `<th class="px-2 py-2.5 text-center bg-indigo-950">Min_${c.id}</th>`).join('')}
+                        <th class="px-3 py-2.5 text-center bg-emerald-900">Min_Akhir</th>
+                        <th class="px-3 py-2.5 bg-emerald-900">Tahap</th>
+                    </tr>
+                `;
+
+                tbodyDb.innerHTML = filtered.map(r => {
+                    const p = r.profile || {};
+                    const ans = r.answers || {};
+                    const s = r.scores || {};
+                    const cs = s.constructScores || {};
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="px-3 py-2 font-mono font-bold">${escapeHtml(r.recordId || '-')}</td>
+                            <td class="px-3 py-2 text-slate-600">${escapeHtml(r.dateDisplay || '-')}</td>
+                            <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(p.name || '-')}</td>
+                            <td class="px-3 py-2">${escapeHtml(p.role || '-')}</td>
+                            <td class="px-3 py-2">${escapeHtml(p.org || '-')}</td>
+                            <td class="px-3 py-2">${escapeHtml(p.state || '-')}</td>
+                            <td class="px-3 py-2">${escapeHtml(p.gender || '-')}</td>
+                            <td class="px-3 py-2">${escapeHtml(p.age || '-')}</td>
+                            ${allCodes.map(code => `<td class="px-2 py-2 text-center font-mono">${ans[code] != null ? ans[code] : '-'}</td>`).join('')}
+                            ${INSTRUMENT.map(c => `<td class="px-2 py-2 text-center font-bold bg-indigo-50/40">${cs[c.id] != null ? Number(cs[c.id]).toFixed(2) : '-'}</td>`).join('')}
+                            <td class="px-3 py-2 text-center font-extrabold text-brand-700 bg-emerald-50/40">${Number(s.overallMean || 0).toFixed(2)}</td>
+                            <td class="px-3 py-2 font-semibold bg-emerald-50/40">${escapeHtml(s.overallLevel || '-')}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        };
+
+        window.viewAdminReport = function(recordId) {
+            const rec = state.responses.find(r => r.recordId === recordId);
+            if (!rec) {
+                showToast('Rekod tidak ditemui.', 'error');
+                return;
+            }
+            state.activeReport = rec;
+            state.viewingFromAdmin = true;
+            renderReportView(rec);
+            window.navigateView('report');
+        };
+
+        window.openDatabaseModal = function(recordId) {
+            const rec = state.responses.find(r => r.recordId === recordId);
+            if (!rec) return;
+            const p = rec.profile || {};
+            const ans = rec.answers || {};
+            const s = rec.scores || {};
+            const cs = s.constructScores || {};
+
+            document.getElementById('db-modal-title').textContent = `${p.name || 'Responden'} (${rec.recordId})`;
+            document.getElementById('db-modal-body').innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 rounded-2xl border border-slate-200 p-4 text-xs">
+                    <div><span class="text-slate-500">Kategori:</span> <strong>${escapeHtml(p.role || '-')}</strong></div>
+                    <div><span class="text-slate-500">Institusi:</span> <strong>${escapeHtml(p.org || '-')}</strong></div>
+                    <div><span class="text-slate-500">Negeri:</span> <strong>${escapeHtml(p.state || '-')}</strong></div>
+                    <div><span class="text-slate-500">Jantina / Umur:</span> <strong>${escapeHtml(p.gender || '-')} / ${escapeHtml(p.age || '-')}</strong></div>
+                    <div><span class="text-slate-500">Tarikh:</span> <strong>${escapeHtml(rec.dateDisplay || '-')}</strong></div>
+                    <div><span class="text-slate-500">Min Akhir:</span> <strong class="text-brand-700">${Number(s.overallMean || 0).toFixed(2)} (${escapeHtml(s.overallLevel || '-')})</strong></div>
+                </div>
+                ${INSTRUMENT.map(c => `
+                    <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                        <div class="px-4 py-2.5 ${c.part === 'A' ? 'bg-indigo-50 text-indigo-950' : 'bg-teal-50 text-teal-950'} flex items-center justify-between font-bold text-xs">
+                            <span>${escapeHtml(c.title)}</span>
+                            <span>Min: ${Number(cs[c.id] || 0).toFixed(2)}</span>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            ${c.items.map(it => `
+                                <div class="px-4 py-2.5 flex items-start justify-between gap-3 text-xs">
+                                    <div><strong class="font-mono text-slate-700">${it.code}:</strong> ${escapeHtml(it.text)}</div>
+                                    <span class="shrink-0 w-7 h-7 rounded-lg bg-brand-50 text-brand-700 font-extrabold flex items-center justify-center border border-brand-200">${ans[it.code] != null ? ans[it.code] : '-'}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+            document.getElementById('modal-db-viewer').classList.remove('hidden');
+        };
+
+        window.closeDatabaseModal = function() {
+            document.getElementById('modal-db-viewer').classList.add('hidden');
+        };
+
+        window.confirmDeleteRecord = function(recordId) {
+            const rec = state.responses.find(r => r.recordId === recordId);
+            const name = rec && rec.profile ? rec.profile.name : recordId;
+            openConfirmModal(
+                'Padam Rekod Responden',
+                `Adakah anda pasti mahu memadam rekod "${name}" (${recordId}) daripada pangkalan data sistem${getGoogleScriptUrl() ? ' dan Google Sheets' : ''}?`,
+                async function() {
+                    if (getGoogleScriptUrl()) {
+                        try {
+                            await deleteRecordFromGoogleSheets(recordId, ADMIN_PASSWORD);
+                        } catch (err) {
+                            console.error('Gagal memadam di Google Sheets:', err);
+                            showToast('Amaran: Rekod dipadam dalam sesi, tetapi gagal dipadam di Google Sheets.', 'error');
+                        }
+                    }
+                    state.responses = state.responses.filter(r => r.recordId !== recordId);
+                    renderAdminDashboard();
+                    showToast(`Rekod ${recordId} berjaya dipadam.`, 'success');
+                }
+            );
+        };
+
+        window.exportAllCSV = function() {
+            if (!state.responses || state.responses.length === 0) {
+                showToast('Tiada data untuk dieksport ke CSV.', 'error');
+                return;
+            }
+            const headers = ['ID_Rekod', 'Tarikh_Masa', 'Nama_Kod', 'Kategori', 'Institusi', 'Negeri', 'Jantina', 'Umur'];
+            const allCodes = [];
+            INSTRUMENT.forEach(c => c.items.forEach(it => {
+                headers.push(it.code);
+                allCodes.push(it.code);
+            }));
+            INSTRUMENT.forEach(c => headers.push('Min_' + c.id));
+            headers.push('Min_Bhg_A', 'Min_Bhg_B', 'Min_Keseluruhan', 'Peratus', 'Tahap_Penguasaan');
+
+            const lines = [headers.map(csvCell).join(',')];
+            state.responses.forEach(r => {
+                const p = r.profile || {};
+                const ans = r.answers || {};
+                const s = r.scores || {};
+                const cs = s.constructScores || {};
+                const row = [r.recordId, r.dateDisplay, p.name, p.role, p.org, p.state, p.gender, p.age];
+                allCodes.forEach(code => row.push(ans[code] != null ? ans[code] : ''));
+                INSTRUMENT.forEach(c => row.push(cs[c.id] != null ? cs[c.id] : ''));
+                row.push(s.partAMean, s.partBMean, s.overallMean, s.overallPct, s.overallLevel);
+                lines.push(row.map(csvCell).join(','));
+            });
+
+            triggerFileDownload('\ufeff' + lines.join('\r\n'), `Data_Kajian_IKLAI_KPM_${Date.now()}.csv`, 'text/csv;charset=utf-8');
+            showToast(`Berjaya eksport ${state.responses.length} rekod ke fail CSV (sedia untuk SPSS/Excel).`, 'success');
+        };
+
+        window.exportAllJSON = function() {
+            if (!state.responses || state.responses.length === 0) {
+                showToast('Tiada data untuk dieksport ke JSON.', 'error');
+                return;
+            }
+            const payload = {
+                sistem: 'IK-LAI KPM (7 Kemahiran & 6 Amalan Literasi AI)',
+                pembangun: 'Dr Muhamad Affandi Ismail',
+                dieksportPada: new Date().toISOString(),
+                jumlahRekod: state.responses.length,
+                rekod: state.responses
+            };
+            triggerFileDownload(JSON.stringify(payload, null, 2), `Data_Kajian_IKLAI_KPM_${Date.now()}.json`, 'application/json;charset=utf-8');
+            showToast(`Berjaya eksport ${state.responses.length} rekod ke fail JSON.`, 'success');
+        };
+
+        // =========================================================================
+        // 10. INISIALISASI APLIKASI
+        // =========================================================================
+        initStorage();
+    </script>
+</body>
+</html>
